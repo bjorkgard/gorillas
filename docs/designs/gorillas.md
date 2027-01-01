@@ -103,7 +103,7 @@ The sun or moon has a face. It looks shocked while a stone is within 20 m of it 
 
 ### Screens
 
-1. **Home:** skyline with recognisable shapes (Empire State, Chrysler, One World Trade Center), title and four choices: play the bot, two players on one computer, play online, tournament. A "How to play" button opens the rules in a box, and the version number is in the lower right corner of every page.
+1. **Home:** skyline with recognisable shapes (Empire State, Chrysler, One World Trade Center), title and four choices: play the bot, two players on one computer, play online, tournament. A "How to play" button opens the rules in a box, and the version number and "Created by natcraft.studio" are in the lower right corner of every page.
 2. **Setup:** player names (1 to 16 characters) and hits needed to win (1 to 10, default 3).
 3. **Game:** names and score at each side, wind in the middle, inputs on the active player's side, and an exit button.
 4. **Victory:** the winner dances on a rooftop with fireworks and the final score. Buttons: play again, home. Against the bot and on one computer, play again starts at once. In a tournament: show the table.
