@@ -1,0 +1,48 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main] # only a merged pull request can change main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }} # a run from another branch cannot push out a waiting one from main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production # holds the Cloudflare secrets, main only
+      url: https://gorillas-relay.bjorkgard.workers.dev
+    env:
+      VITE_RELAY: wss://gorillas-relay.bjorkgard.workers.dev # public: every built page contains it
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main # re-running an old run deploys the newest main, not the old version
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm ci --prefix relay
+      - run: npm test
+      - run: npm run build
+      - run: npm run check --prefix relay
+      - name: Deploy
+        working-directory: relay
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Check the live page
+        run: |
+          for i in $(seq 12); do
+            curl -fsS -m 20 "https://gorillas-relay.bjorkgard.workers.dev/?run=$GITHUB_RUN_ID-$i" -o live.html && cmp live.html dist/index.html && exit 0
+            sleep 5
+          done
+          echo "::error::Deployed, but the live page is not the one just built."
+          exit 1
