@@ -1,6 +1,6 @@
 # Two graphic styles: Modern and Old school
 
-**Status:** steps 1 to 4 (switch and cookie, sky, city and street, gorillas, landmarks and water) are in version 0.6.0. Steps 5 and 6 (effects, menus and speed) are not built yet.
+**Status:** steps 1 to 4 (switch and cookie, sky, city and street, gorillas, landmarks and water) are in version 0.6.0, and step 5 (effects, wind and victory) in 0.6.1. Step 6 (menus, speed and documents) is not built yet.
 
 ## ELI5
 
@@ -69,7 +69,7 @@ The renderer draws everything from boxes with plain colours, and one class, `Gam
 | `gorilla.ts` | A rounded body that fills the same 8 x 10 m, made once with the guide's `sculpt`, with layers of fur. It reuses the movement in today's `Gorilla`, which then takes its body parts as input |
 | `sky.ts` | Sky, sun, moon, stars, soft clouds, and the light and reflections that follow from them |
 | `skyline.ts` | The same three landmarks and rows of houses in real materials, haze with distance, moving water that reflects |
-| `effects.ts` | Broken pieces with rough shapes, dust cloud, sparks, real paper and flag cloth, softer fireworks |
+| `blast.ts`, `air.ts`, `sparks.ts`, `rubble.ts`, `stone.ts`, `wind.ts`, `fireworks.ts` | Fireball, dust cloud and tufts of fur, sparks, broken pieces with rough shapes, the rock, real paper and flag cloth, softer fireworks |
 | `textures.ts` | The packed photos. The only file that imports pictures, so tests never load it |
 | `look.js`, `sculpt.js` | Copied by script from the guide: contact shadows, haze, glow, film look, and the shape maker. The parts that can load from the internet are removed. Each gets a small `.d.ts` file, because the build checks types strictly |
 

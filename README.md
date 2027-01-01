@@ -27,7 +27,7 @@ The sky follows your computer's clock, through night, dawn, day and dusk.
 
 ## Graphics
 
-The game has two looks. New players see Modern, with a realistic sky, city, water and gorillas. The Graphics button on the start page switches to Old school, the original look, and back. The choice is saved in a cookie named `graphics`, the only thing the game stores on your computer. Both looks play the same, and two online players can each use their own.
+The game has two looks. New players see Modern, with a realistic sky, city, water, gorillas and explosions. The Graphics button on the start page switches to Old school, the original look, and back. The choice is saved in a cookie named `graphics`, the only thing the game stores on your computer. Both looks play the same, and two online players can each use their own.
 
 The pictures on this page show Old school.
 
