@@ -20,8 +20,11 @@ jobs:
       url: https://gorillas-relay.bjorkgard.workers.dev
     env:
       VITE_RELAY: wss://gorillas-relay.bjorkgard.workers.dev # public: every built page contains it
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
     steps:
       - uses: actions/checkout@v7
+        id: source
         with:
           ref: main # re-running an old run deploys the newest main, not the old version
       - uses: actions/setup-node@v7
@@ -46,3 +49,33 @@ jobs:
           done
           echo "::error::Deployed, but the live page is not the one just built."
           exit 1
+
+  release:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # creates the tag and the release; kept away from the job that installs packages
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.deploy.outputs.commit }} # main may have moved on since the deploy
+      - name: Create a release if this version has none
+        run: |
+          version=$(cat VERSION)
+          if gh release view "v$version"; then exit 0; fi
+          awk -v v="$version" '/^## /{p=($2==v);next} p' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::Deployed, but not released: CHANGELOG.md has no text under '## $version'."
+            exit 1
+          fi
+          tags=$(git ls-remote origin "refs/tags/v$version" "refs/tags/v$version^{}")
+          tagged=$(echo "$tags" | tail -n 1 | cut -f 1) # the last line is the commit, also for an annotated tag
+          if [ -n "$tagged" ] && [ "$tagged" != "$COMMIT" ]; then
+            echo "::error::Deployed $COMMIT, but not released: the tag v$version already points at $tagged."
+            exit 1
+          fi
+          gh release create "v$version" --title "v$version" --notes-file notes.md --target "$COMMIT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.deploy.outputs.commit }}
