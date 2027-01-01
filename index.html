@@ -22,7 +22,8 @@
     <style>
       /* src/render/scene.ts knows the heights of #bar and #throw and the top of #throw and #marker: BAR and PANELS there.
          THROW_END (346) is the margin of #throw (16) plus its width (330).
-         PANELS (168) is the top of #throw (64) plus its height (100) plus 4 spare. */
+         PANELS (168) is the top of #throw (64) plus its height (100) plus 4 spare.
+         It also knows the height of #version: VERSION_HEIGHT there. */
       * { box-sizing: border-box; }
       [hidden] { display: none !important; }
       body {
@@ -63,7 +64,7 @@
       @media (max-height: 440px) {
         #menu { top: 0; bottom: 0; left: 57px; width: auto; grid-template-columns: 320px; align-content: start; padding: 48px 7px 7px; overflow-y: auto; scroll-padding: 7px; }
       }
-      #version { position: fixed; right: 16px; bottom: 16px; padding: 2px 6px; background: #0b1a4a; font-size: 14px; }
+      #version { position: fixed; right: 0; bottom: 0; padding: 2px 6px; background: #0b1a4a; font-size: 14px; }
       #setup, #players-setup, #online, #waiting { left: 64px; transform: translateY(-50%); max-width: calc(100vw - 96px); }
       #winner, #rematch, #ended-text { overflow-wrap: anywhere; }
 
@@ -79,8 +80,8 @@
       #standings-title, #next { overflow-wrap: anywhere; }
       #stages { display: grid; gap: 24px; align-items: start; }
       .tied #stages { grid-template-columns: 1fr 1fr; }
-      /* The panel's other parts need 190px. The padding leaves room for the focus outline. */
-      #tiebreaks { display: grid; gap: 20px; max-height: calc(100vh - 190px); overflow-y: auto; padding-right: 12px; }
+      /* The panel's other parts need 190px, and 16px more keeps it above #version. The padding leaves room for the focus outline. */
+      #tiebreaks { display: grid; gap: 20px; max-height: calc(100vh - 206px); overflow-y: auto; padding-right: 12px; }
       #stages h2 { font-size: 18px; margin-bottom: 4px; }
       table { width: 100%; border-collapse: collapse; }
       th, td { height: 25px; padding: 0 0 0 16px; border-bottom: 1px solid #fff5; text-align: right; }
@@ -149,8 +150,9 @@
       <button id="play-online">Play online</button>
       <button id="tournament">Tournament</button>
       <button id="how-to-play">How to play</button>
-      <p id="version">Version %VERSION%</p>
     </div>
+    <!-- Outside every screen, so that it always shows, and before the panels, so that they cover it in low windows. -->
+    <p id="version">Version %VERSION%</p>
 
     <form id="setup" class="panel" novalidate hidden>
       <h1>Gorillas</h1>
