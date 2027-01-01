@@ -234,3 +234,20 @@ test('the relay serves the game', async () => {
   assert.match(res.headers.get('content-type'), /text\/html/);
   assert.match(await res.text(), /<title>Gorillas<\/title>/);
 });
+
+test('a shared link has a picture', async () => {
+  const base = `http://127.0.0.1:${port}`;
+  const html = await (await fetch(`${base}/`)).text();
+  const meta = (key) => html.match(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`))?.[1];
+  assert.equal(meta('og:url'), 'https://gorillas-relay.bjorkgard.workers.dev/');
+  assert.equal(meta('og:image'), 'https://gorillas-relay.bjorkgard.workers.dev/og.png');
+  assert.equal(meta('og:title'), 'Gorillas');
+  assert.ok(meta('description'), 'no description');
+  assert.equal(meta('og:description'), meta('description'));
+  const res = await fetch(base + new URL(meta('og:image')).pathname);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'image/png');
+  const png = Buffer.from(await res.arrayBuffer());
+  assert.equal(png.readUInt32BE(16), Number(meta('og:image:width')));
+  assert.equal(png.readUInt32BE(20), Number(meta('og:image:height')));
+});
