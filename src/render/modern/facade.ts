@@ -40,8 +40,6 @@ export const HELPERS = /* glsl */`
   #define PLAIN 5.
 
   const float RECESS = .35;
-  // Averages of the photos, which are divided by them so that only their pattern is left.
-  const vec3 BRICKS = vec3(.147, .087, .072), CONCRETES = vec3(.266, .235, .162), PLASTERS = vec3(.407, .366, .352);
 
   // Plaster stands for stains on every material: at this size its spots are metres wide.
   float stains(vec2 p) {

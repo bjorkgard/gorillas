@@ -1,6 +1,6 @@
 # Two graphic styles: Modern and Old school
 
-**Status:** steps 1 to 3 (switch and cookie, sky, city and street, gorillas) are in version 0.6.0. Steps 4 to 6 (landmarks and water, effects, menus and speed) are not built yet.
+**Status:** steps 1 to 4 (switch and cookie, sky, city and street, gorillas, landmarks and water) are in version 0.6.0. Steps 5 and 6 (effects, menus and speed) are not built yet.
 
 ## ELI5
 

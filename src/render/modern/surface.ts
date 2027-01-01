@@ -17,6 +17,9 @@ const HELPERS = /* glsl */`
   float pixel;
   vec2 placeX, placeY;
 
+  // Averages of the photos, which are divided by them so that only their pattern is left.
+  const vec3 BRICKS = vec3(.147, .087, .072), CONCRETES = vec3(.266, .235, .162), PLASTERS = vec3(.407, .366, .352);
+
   float hash(vec2 p) {
     uvec2 q = uvec2(ivec2(floor(p)) + 4096) * uvec2(1597334673u, 3812015801u);
     uint n = (q.x ^ q.y) * 1597334673u;

@@ -6,7 +6,7 @@ Notable changes to the game, newest first. The current version number is in `VER
 
 ### Added
 
-- Modern graphics, the new default: a sky calculated for the time of day, brick, concrete and glass buildings, a street, and furry gorillas. Landmarks, water, flying pieces, fireworks and menus still have the old shapes.
+- Modern graphics, the new default: a sky calculated for the time of day, brick, concrete and glass buildings, a street, furry gorillas, and a start page with realistic landmarks and moving water. Flying pieces, fireworks and menus still have the old look.
 - A button on the start page switches between Modern and Old school, the original look. The choice is saved in a cookie.
 
 ## 0.5.0 - 2027-01-01

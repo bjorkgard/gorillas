@@ -1,30 +1,33 @@
-import { MathUtils, type WebGLRenderer } from 'three';
+import { MathUtils, type PerspectiveCamera, type WebGLRenderer } from 'three';
 import { Debris } from '../debris.ts';
 import type { Parts, Style } from '../style.ts';
-import { CloudlessWeather, createVisibleStone, DullSkyline, shine, takeShadows } from './borrowed.ts';
+import { CloudlessWeather, createVisibleStone, shine, takeShadows } from './borrowed.ts';
 import { City } from './city.ts';
 import { FurryGorilla } from './gorilla.ts';
 import { Look } from './kit/look.js';
 import { Heavens, lightAt } from './sky.ts';
+import { HarbourSkyline } from './skyline.ts';
 import { Street } from './street.ts';
 import { loadPhotos } from './textures.ts';
 
 // More pixels than these only where the window itself has more: a sharper picture would cost the 60 frames per second.
 const MAX_PIXELS = 2.3e6;
+const CONTACT_SHADE = 5; // metres that it reaches in a match
 
 function create(renderer: WebGLRenderer): Parts {
   const { photos, dispose: disposePhotos } = loadPhotos();
   const heavens = new Heavens(renderer);
-  const look = new Look(renderer, { aoSize: 5, fogTop: 40, grain: 0.02, vignette: 0.18, saturation: 0.98 });
+  const look = new Look(renderer, { aoSize: CONTACT_SHADE, fogTop: 40, grain: 0.02, vignette: 0.18, saturation: 0.98 });
   const street = new Street(photos);
   const figures = {
     gorillas: [new FurryGorilla(0), new FurryGorilla(1)],
     weather: new CloudlessWeather(heavens),
     debris: new Debris(),
-    skyline: new DullSkyline(new FurryGorilla(0)),
+    skyline: new HarbourSkyline(new FurryGorilla(0), photos),
     stone: createVisibleStone(),
   } as const;
   takeShadows(figures.debris.mesh);
+  renderer.domElement.addEventListener('webglcontextrestored', () => figures.skyline.forget());
   let ambient = 1;
   return {
     ...figures,
@@ -50,6 +53,9 @@ function create(renderer: WebGLRenderer): Parts {
       scene.environmentIntensity = ambient;
       // Haze starts behind the plane of play.
       look.o.fogStart = camera.position.z + 20;
+      // Houses of the skyline are smaller than those of a match.
+      look.o.aoSize = heavens.inCity ? CONTACT_SHADE : 1.6;
+      figures.skyline.reflect(renderer, scene, camera as PerspectiveCamera, heavens.body);
       look.render(scene, camera);
     },
     dispose() {

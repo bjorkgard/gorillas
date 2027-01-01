@@ -259,6 +259,14 @@ export class Heavens extends Group {
 
   watch(): void {}
 
+  // For the water: where the clearer one of sun and moon is seen from the camera, and the tangent of the height at which the
+  // sky begins. It is below 0 in a tall window.
+  get body(): { direction: Vector3; seen: number; horizon: number } {
+    const { uSun, uMoon, uSunSeen, uMoonSeen, uRaise } = this.#uniforms;
+    const [place, seen] = uSunSeen.value > uMoonSeen.value ? [uSun, uSunSeen] : [uMoon, uMoonSeen];
+    return { direction: place.value, seen: seen.value, horizon: -uRaise.value };
+  }
+
   // Metres that the clouds move to the right.
   drift(metres: number): void {
     this.#uniforms.uDrift.value.x -= metres * CLOUD_PATTERN;
