@@ -1,0 +1,19 @@
+# Changelog
+
+Notable changes to the game, newest first. The current version number is in `VERSION`. It is separate from `VERSION` in `src/net.ts`, which only tells whether two online players can play each other.
+
+## 0.1.0 - 2027-01-01
+
+First version.
+
+### Added
+
+- Gorillas in a 3D New York: take turns throwing an exploding stone by typing an angle and a velocity.
+- Three ways to play a match: against the bot, two players on one computer, or online with a five-character join code.
+- Local tournaments for 3 to 12 players, with a results table and tiebreaks.
+- Hits tear holes in buildings, and parts left hanging in the air fall down.
+- Wind that changes every round and shows in the clouds, blown paper and a rooftop flag.
+- A sky that follows the local clock, with a sun or moon that looks shocked when a stone flies close.
+- A victory dance with fireworks.
+- A relay for online play, which runs on Cloudflare.
+- The game builds to a single `index.html`. Everything except online play works without a network connection.
