@@ -23,6 +23,8 @@ const THROW_END = 346;
 const MENU_END = { x: 384, y: 460 };
 // Pixels that #victory takes from its side, at most.
 const VICTORY_END = 458;
+// Pixels at the bottom of the window covered by #version (index.html). Only street is there.
+const VERSION_HEIGHT = 22;
 // Metres around the city that always stay visible.
 const SIDE = 2;
 const BELOW = 4;
@@ -81,6 +83,7 @@ export class GameScene {
   #flashSize = 0;
   #view: View = { width: 0, bottom: 0, top: 0, middle: 0, distance: 0 };
   #pixelsPerMetre = 1;
+  #below = BELOW;
   #fittedSize = '';
   #last = 0;
 
@@ -236,15 +239,18 @@ export class GameScene {
     this.#renderer.setPixelRatio(Math.min(ratio, 2));
     this.#renderer.setSize(width, height);
     // The whole width fits, and the highest possible gorilla stays clear of the panels if the window is high enough.
+    // The street is never lower than #version, which would hide a gorilla that has fallen to the ground.
     const free = height - Math.min(PANELS, height / 2);
-    this.#pixelsPerMetre = Math.min(width / (WIDTH + 2 * SIDE), free / (BELOW + HEIGHT + ABOVE));
+    this.#pixelsPerMetre = Math.min(
+      width / (WIDTH + 2 * SIDE), free / (BELOW + HEIGHT + ABOVE), (free - VERSION_HEIGHT) / (HEIGHT + ABOVE));
+    this.#below = Math.max(BELOW, VERSION_HEIGHT / this.#pixelsPerMetre);
     const metres = height / this.#pixelsPerMetre;
     const distance = metres / 2 / Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
     this.#view = {
       width: width / this.#pixelsPerMetre,
-      bottom: -BELOW,
-      top: (height - BAR) / this.#pixelsPerMetre - BELOW,
-      middle: metres / 2 - BELOW,
+      bottom: -this.#below,
+      top: (height - BAR) / this.#pixelsPerMetre - this.#below,
+      middle: metres / 2 - this.#below,
       distance,
     };
     this.#camera.aspect = width / height;
@@ -254,7 +260,7 @@ export class GameScene {
 
   // Pixels from the left and from the top to metres of the play plane.
   #across = (pixels: number) => WIDTH / 2 + (pixels - window.innerWidth / 2) / this.#pixelsPerMetre;
-  #up = (pixels: number) => (window.innerHeight - pixels) / this.#pixelsPerMetre - BELOW;
+  #up = (pixels: number) => (window.innerHeight - pixels) / this.#pixelsPerMetre - this.#below;
 
   #composeMatch(): void {
     const radius = 12;

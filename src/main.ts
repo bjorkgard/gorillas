@@ -14,7 +14,8 @@ function createScene(): GameScene {
   try {
     return new GameScene(document.getElementById('marker')!);
   } catch (error) {
-    document.body.textContent = 'This game needs WebGL, which this browser does not support or has turned off.';
+    document.body.replaceChildren(
+      'This game needs WebGL, which this browser does not support or has turned off.', document.getElementById('version')!);
     throw error;
   }
 }

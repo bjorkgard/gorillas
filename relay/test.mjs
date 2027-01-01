@@ -235,6 +235,8 @@ test('the relay serves the game', async () => {
   const page = await res.text();
   assert.match(page, /<title>Gorillas<\/title>/);
   assert.ok(page.includes(`Version ${readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim()}<`));
+  // Outside #menu, which is hidden on every other page.
+  assert.match(page, /<\/div>\s*(<!--.*?-->\s*)?<p id="version">/);
 });
 
 test('a shared link has a picture', async () => {
