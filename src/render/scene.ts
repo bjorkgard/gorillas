@@ -1,12 +1,10 @@
 import {
-  type Color, DodecahedronGeometry, Group, MathUtils, Mesh, MeshBasicMaterial, type Object3D, PerspectiveCamera, Points,
-  Scene, Texture, Vector3, WebGLRenderer,
+  type Color, Group, MathUtils, Mesh, type Object3D, PerspectiveCamera, Points, Scene, Texture, Vector3, WebGLRenderer,
 } from 'three';
 import type { Throw } from '../match.ts';
 import { type Flight, GORILLA_HEIGHT, GORILLA_WIDTH, HEIGHT, type Player, type Round, type Standing, STEP, step, type Stone, WIDTH } from '../sim.ts';
-import { between, choose, GRAVITY, type Piece } from './debris.ts';
-import { Fireworks, type Space } from './fireworks.ts';
-import { FUR, SKIN } from './gorilla.ts';
+import { between, choose, GRAVITY, PACE, type Piece } from './debris.ts';
+import type { Space } from './fireworks.ts';
 import { type Arc, skyAt } from './sky.ts';
 import { LANDMARKS_HEIGHT, LANDMARKS_WIDTH, TOWERS_HEIGHT } from './skyline.ts';
 import type { CityPart, Parts, Style } from './style.ts';
@@ -29,7 +27,6 @@ const BELOW = 4;
 const ABOVE = 20;
 const FIELD_OF_VIEW = 40;
 
-const PACE = 2; // throws, falls and debris play at double speed
 const MAX_FRAME = 0.25; // throws keep real time down to 4 frames per second
 const WIND_UP = 0.25;
 const PAUSE_AFTER_HIT = 1.5;
@@ -44,7 +41,6 @@ const HOME_WIND = 2.5;
 const FAR_Z = -170;
 const FAR_BASE = 10;
 const FAR_SCALE = 0.72;
-const FLASH = 0.3;
 const SHAKE = 0.4;
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -56,8 +52,6 @@ export class GameScene {
   readonly #camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 10, 5000);
   readonly #marker: HTMLElement;
   readonly #parts: Parts;
-  readonly #fireworks: Fireworks;
-  readonly #flash: Mesh<DodecahedronGeometry, MeshBasicMaterial>;
   // What only a match shows.
   readonly #play: Group;
   // None on the home page.
@@ -70,7 +64,7 @@ export class GameScene {
   // Runs until the next frame each time; receives the seconds since the last one.
   #playing: Generator<void, void, number> | null = null;
   #sinceImpact = Infinity;
-  #flashSize = 0;
+  #power = 0;
   #view: View = { width: 0, bottom: 0, top: 0, middle: 0, distance: 0 };
   #pixelsPerMetre = 1;
   #below = BELOW;
@@ -86,13 +80,10 @@ export class GameScene {
       this.#endRenderer();
       throw error;
     }
-    // After the parts: with the same random numbers Old school then draws the same as before there were styles.
-    this.#fireworks = new Fireworks();
-    this.#flash = new Mesh(new DodecahedronGeometry(1, 1), new MeshBasicMaterial());
     this.#play = new Group();
     document.body.prepend(this.#renderer.domElement);
-    const { gorillas, weather, debris, heavens, skyline, stone, street, lights } = this.#parts;
-    this.#play.add(street, ...gorillas, debris.mesh, stone, this.#flash, this.#fireworks.mesh);
+    const { gorillas, weather, debris, heavens, skyline, stone, street, blast, fireworks, lights } = this.#parts;
+    this.#play.add(street, ...gorillas, debris.mesh, stone, blast.mesh, fireworks.mesh);
     this.#scene.add(...lights, heavens, skyline, weather, this.#play);
     this.showHome();
     this.#renderer.setAnimationLoop((time) => this.#draw(time));
@@ -153,14 +144,15 @@ export class GameScene {
     this.#winner = winner;
     this.#sinceVictory = 0;
     this.#parts.gorillas[winner].winning = true;
-    this.#fireworks.start(this.#victoryView(winner));
+    this.#parts.fireworks.start(this.#victoryView(winner));
   }
 
   // Ends everything that was going on, and makes the next frame paint again.
   #clear(): void {
     this.#playing = null;
     this.#winner = null;
-    this.#fireworks.stop();
+    this.#parts.fireworks.stop();
+    this.#parts.blast.clear();
     this.#parts.debris.clear();
     this.#city?.mesh.removeFromParent();
     this.#city?.dispose();
@@ -221,32 +213,34 @@ export class GameScene {
   }
 
   #impact({ flight, blasted, fallen }: Throw): void {
+    const { debris, blast, gorillas } = this.#parts;
     if (flight.hit === 'outside') return;
     this.#sinceImpact = 0;
-    this.#flash.position.set(flight.x, flight.y, 0);
     if (typeof flight.hit === 'number') {
-      this.#flashSize = 11;
-      const gorilla = this.#parts.gorillas[flight.hit];
+      this.#power = 11;
+      const gorilla = gorillas[flight.hit];
       gorilla.visible = false;
       const { x, y } = gorilla.position;
-      this.#parts.debris.add(Array.from({ length: 160 }, () => {
+      debris.add(Array.from({ length: 160 }, () => {
         const position = new Vector3(
           x + between(-0.5, 0.5) * GORILLA_WIDTH, y + between(0, 1) * GORILLA_HEIGHT, between(-4, 0));
-        return thrownFrom(flight, position, Math.random() < 0.3 ? SKIN : FUR, between(0.8, 1.8));
-      }));
+        return thrownFrom(flight, position, this.#parts.hide(), between(0.8, 1.8));
+      }), reducedMotion.matches);
+      blast.hit(flight, this.#power, [], this.#city!, reducedMotion.matches);
       return;
     }
-    this.#flashSize = 6;
+    this.#power = 6;
     const all = [...blasted, ...fallen];
     // Fewer pieces than cells: make them larger instead.
     const chosen = choose(all.map((cell, i) => ({ cell, falls: i >= blasted.length })));
     const size = MathUtils.clamp(Math.sqrt(all.length / chosen.length), 1, 2);
-    this.#parts.debris.add(chosen.map(({ cell, falls }) => {
+    debris.add(chosen.map(({ cell, falls }) => {
       const position = new Vector3((cell % WIDTH) + 0.5, Math.floor(cell / WIDTH) + 0.5, between(-6, -0.5));
       const color = this.#city!.colorOf(cell);
       return falls ? { position, velocity: new Vector3(), color, size } : thrownFrom(flight, position, color, size);
-    }));
+    }), reducedMotion.matches);
     this.#city!.remove(all);
+    blast.hit(flight, this.#power, blasted, this.#city!, reducedMotion.matches);
   }
 
   // Shows where the stone is while it is above the visible part of the sky.
@@ -367,7 +361,7 @@ export class GameScene {
   }
 
   #placeCamera(): void {
-    const shake = reducedMotion.matches ? 0 : Math.max(0, 1 - this.#sinceImpact / SHAKE) * this.#flashSize * 0.2;
+    const shake = reducedMotion.matches ? 0 : Math.max(0, 1 - this.#sinceImpact / SHAKE) * this.#power * 0.2;
     const { middle, distance } = this.#view;
     this.#camera.position.set(WIDTH / 2 + between(-shake, shake), middle + between(-shake, shake), distance);
     if (this.#winner === null) return;
@@ -393,13 +387,10 @@ export class GameScene {
       for (const gorilla of this.#parts.gorillas) gorilla.update(seconds, reducedMotion.matches);
       this.#parts.debris.update(seconds, PACE, this.#city.solid);
     }
-    if (this.#winner !== null) this.#fireworks.update(seconds, this.#victoryView(this.#winner), reducedMotion.matches);
+    if (this.#winner !== null) this.#parts.fireworks.update(seconds, this.#victoryView(this.#winner), reducedMotion.matches);
     this.#parts.heavens.watch(this.#parts.stone.visible ? this.#parts.stone.position : null, this.#arc.radius);
 
-    const flash = this.#sinceImpact / FLASH;
-    this.#flash.visible = flash < 1;
-    this.#flash.scale.setScalar(this.#flashSize * Math.sqrt(Math.min(1, 0.2 + flash)));
-    this.#flash.material.color.set(flash < 0.35 ? '#ffffff' : flash < 0.7 ? '#ffd84a' : '#ff8a2a');
+    this.#parts.blast.update(seconds, this.#sinceImpact);
 
     this.#placeCamera();
     this.#parts.render(this.#scene, this.#camera);

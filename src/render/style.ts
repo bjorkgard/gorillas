@@ -1,7 +1,8 @@
-import type { Camera, Object3D, Scene, WebGLRenderer, WebGLRendererParameters } from 'three';
-import type { Round } from '../sim.ts';
+import type { Camera, Color, Object3D, Scene, WebGLRenderer, WebGLRendererParameters } from 'three';
+import type { Flight, Round } from '../sim.ts';
 import type { City } from './city.ts';
 import type { Debris } from './debris.ts';
+import type { Fireworks } from './fireworks.ts';
 import type { Gorilla } from './gorilla.ts';
 import type { Heavens, Sky } from './sky.ts';
 import type { Skyline } from './skyline.ts';
@@ -13,6 +14,17 @@ type Meshed<Part, Members extends keyof Part> = Pick<Part, Members> & { readonly
 
 type GorillaPart = Drawn<Gorilla, 'raised' | 'winning' | 'reset' | 'update'>;
 export type CityPart = Meshed<City, 'solid' | 'paint' | 'colorOf' | 'remove' | 'dispose'>;
+
+// What a hit leaves in the air for a moment.
+export interface Blast {
+  readonly mesh: Object3D;
+  // power is 11 for a gorilla and 6 for anything else, hole the cells that were blown away. The city has lost them already.
+  hit(flight: Flight, power: number, hole: readonly number[], city: CityPart, reducedMotion: boolean): void;
+  // Ends at once what is still going on.
+  clear(): void;
+  // Seconds since the last frame and since the last hit.
+  update(seconds: number, since: number): void;
+}
 
 // One of the looks of the game: what GameScene shows, which itself decides where and when.
 export interface Style {
@@ -29,6 +41,10 @@ export interface Parts {
   readonly heavens: Drawn<Heavens, 'place' | 'watch'>;
   readonly skyline: Drawn<Skyline, 'paint' | 'update'>;
   readonly stone: Object3D;
+  readonly blast: Blast;
+  readonly fireworks: Meshed<Fireworks, 'start' | 'stop' | 'update'>;
+  // The colour of a piece of a gorilla that was hit.
+  hide(): Color;
   // Stands where it belongs.
   readonly street: Object3D;
   // And anything else that is always there.

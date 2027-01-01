@@ -2,6 +2,13 @@
 
 Notable changes to the game, newest first. The current version number is in `VERSION`. It is separate from `VERSION` in `src/net.ts`, which only tells whether two online players can play each other.
 
+## 0.6.1 - 2027-01-02
+
+### Changed
+
+- Hits look real in Modern: a fireball with sparks, dust in the colour of the wall, and rough pieces of brick, concrete, plaster or glass. A gorilla that is hit bursts into dust and tufts of fur.
+- Modern has its own flag of cloth, sheets of paper that bend in the wind, a stone that looks like a rock, and round fireworks that glow. Its menus still have the old look.
+
 ## 0.6.0 - 2027-01-01
 
 ### Added

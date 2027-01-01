@@ -1,6 +1,6 @@
 // A silverback with fur, in the place and with the moves of the gorilla of boxes.
 import {
-  type BufferGeometry, Color, Group, InstancedMesh, type Material, MathUtils, Matrix4, Mesh, MeshDepthMaterial,
+  type BufferGeometry, Color, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshDepthMaterial,
   MeshStandardMaterial, type Object3D, SphereGeometry, Vector2, Vector3,
 } from 'three';
 import type { Player } from '../../sim.ts';
@@ -8,6 +8,7 @@ import { Gorilla } from '../gorilla.ts';
 import type { Sky } from '../sky.ts';
 import { createShape, SHOULDER } from './gorilla-shape.ts';
 import { lightAt } from './sky.ts';
+import { patch } from './surface.ts';
 
 const EYE = { x: 0.39, y: 8.4, z: -0.24, radius: 0.15 };
 
@@ -121,23 +122,6 @@ const RIM = /* glsl */`
       + uFill * (diffuseColor.rgb * fill + .03 * behind * rim);
   }
 `;
-
-// Adds code after the parts of three.js' shaders that it names. The key stands for the code.
-function patch(
-  material: Material, key: string, uniforms: Uniforms, vertex: [string, string][], fragment: [string, string][],
-): void {
-  const patched = (code: string, parts: [string, string][]) => parts.reduce((text, [name, now]) => {
-    const part = `#include <${name}>`;
-    if (!text.includes(part)) throw new Error(`The shaders of three.js have changed: ${part}`);
-    return text.replace(part, `${part}\n${now}`);
-  }, code);
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = patched(shader.vertexShader, vertex);
-    shader.fragmentShader = patched(shader.fragmentShader, fragment);
-  };
-  material.customProgramCacheKey = () => key;
-}
 
 // What all shaders of one gorilla share. They read the turn of the arms from the arms themselves.
 const createUniforms = (left: Object3D, right: Object3D) => ({

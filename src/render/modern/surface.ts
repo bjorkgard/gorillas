@@ -1,10 +1,13 @@
-import { type IUniform, MeshStandardMaterial, type Texture } from 'three';
+import { type IUniform, type Material, MeshStandardMaterial, type Texture } from 'three';
 
 // A photo as a uniform. Its value changes once, when the photo is decoded.
 export type Photo = IUniform<Texture>;
 type Kinds<Name extends string> = Record<Name | `${Name}Relief` | `${Name}Finish`, Photo>;
 export type WallPhotos = Kinds<'brick' | 'concrete' | 'plaster'>;
 export type StreetPhotos = Kinds<'asphalt'>;
+
+// The colour of the lamps along the street, in GLSL.
+export const LAMP = 'vec3(1., .66, .36)';
 
 // For every surface that is painted by its place in the world, in metres.
 const HELPERS = /* glsl */`
@@ -38,7 +41,7 @@ const HELPERS = /* glsl */`
     return noise(p) * .5 + noise(p * 2.1 + 17.) * .3 + noise(p * 4.3 + 41.) * .2;
   }
   // The lamps along the street: their colour, and how near one is.
-  const vec3 LAMP = vec3(1., .66, .36);
+  const vec3 LAMP = ${LAMP};
   float lampsAt(float x) {
     return .5 + .5 * cos(x * .26);
   }
@@ -62,6 +65,23 @@ const HELPERS = /* glsl */`
     return photo(image, p, metres, TURNED);
   }
 `;
+
+// Adds code after the parts of three.js' shaders that it names. The key stands for the code.
+export function patch(
+  material: Material, key: string, uniforms: Record<string, IUniform>, vertex: [string, string][], fragment: [string, string][],
+): void {
+  const patched = (code: string, parts: [string, string][]) => parts.reduce((text, [name, now]) => {
+    const part = `#include <${name}>`;
+    if (!text.includes(part)) throw new Error(`The shaders of three.js have changed: ${part}`);
+    return text.replace(part, `${part}\n${now}`);
+  }, code);
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = patched(shader.vertexShader, vertex);
+    shader.fragmentShader = patched(shader.fragmentShader, fragment);
+  };
+  material.customProgramCacheKey = () => key;
+}
 
 // A material whose colour, roughness, relief and own light come from `paint`, a GLSL function void paint().
 export function createSurface(

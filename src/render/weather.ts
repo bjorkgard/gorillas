@@ -10,14 +10,21 @@ const CLOUD_BASE = HEIGHT + 8; // above the highest roofs
 const CLOUD_HEIGHT = 7;
 const CLOUD_SCALE = 0.8;
 const PAPERS = 26;
-const POLE = 13;
-const CLOTH_LENGTH = 9;
-const CLOTH_HEIGHT = 4;
-const FULL_WIND = 10; // m/s at which the flag is stretched
+export const POLE = 13;
+export const CLOTH_LENGTH = 9;
+export const CLOTH_HEIGHT = 4;
+// Two bands, pale above dark, so that one of them stands out against the sky at every hour.
+export const FLAG = ['#fff1c9', '#0b1a4a'];
+export const FULL_WIND = 10; // m/s at which the flag is stretched
 
 const STREAMING = 0.15; // radians below level
 const HANGING = 1.35;
 export const CALM = 0.2; // share of the normal pace with reduced motion
+
+// How a flag streams, for both looks, so that the wind is read in the same way: the wave at so many metres from the pole,
+// and how many radians below level the cloth goes on from there. strength is 1 when the flag is stretched.
+export const clothWave = (along: number, strength: number, time: number) => Math.sin(along * 0.9 - time * (3 + 9 * strength));
+export const clothAngle = (wave: number, strength: number) => HANGING + (STREAMING - HANGING) * strength + wave * 0.35 * strength;
 
 const box = new BoxGeometry();
 const cloudMaterial = new MeshBasicMaterial({ color: '#ffffff' });
@@ -62,9 +69,8 @@ export class Weather extends Group {
     const pole = new Mesh(box, new MeshLambertMaterial({ color: '#f4f4f4' }));
     pole.scale.set(0.5, POLE, 0.5);
     pole.position.set(0, POLE / 2, -0.25);
-    // Two bands, pale above dark, so that one of them stands out against the sky at every hour. The first row of the
-    // plane's triangles is the upper one.
-    const bands = ['#fff1c9', '#0b1a4a'].map((color, i) => {
+    // The first row of the plane's triangles is the upper one.
+    const bands = FLAG.map((color, i) => {
       this.#cloth.addGroup(i * 6 * CLOTH_LENGTH, 6 * CLOTH_LENGTH, i);
       return new MeshLambertMaterial({ color, side: DoubleSide });
     });
@@ -117,12 +123,12 @@ export class Weather extends Group {
     let x = 0;
     let y = POLE - 0.3;
     for (let i = 0; i <= CLOTH_LENGTH; i++) {
-      const wave = Math.sin(i * 0.9 - time * (3 + 9 * strength));
+      const wave = clothWave(i, strength, time);
       const z = wave * strength * Math.min(1, i / 3);
       position.setXYZ(i, x, y, z);
       position.setXYZ(i + CLOTH_LENGTH + 1, x, y - CLOTH_HEIGHT / 2, z);
       position.setXYZ(i + 2 * (CLOTH_LENGTH + 1), x, y - CLOTH_HEIGHT, z);
-      const below = HANGING + (STREAMING - HANGING) * strength + wave * 0.35 * strength;
+      const below = clothAngle(wave, strength);
       x += direction * Math.cos(below);
       y -= Math.sin(below);
     }

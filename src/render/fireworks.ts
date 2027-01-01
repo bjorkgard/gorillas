@@ -1,11 +1,11 @@
 import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, Vector3 } from 'three';
 import { between, GRAVITY } from './debris.ts';
 
-const BURSTS = 6;
+export const BURSTS = 6;
 const SPARKS = 84;
-const RISE = 0.5; // seconds
+export const RISE = 0.5; // seconds
 const GLOW = 1.7;
-const STILL = RISE + 0.45; // the moment that reduced motion shows
+export const STILL = RISE + 0.45; // the moment that reduced motion shows
 const REACH = 11;
 const SIZE = 0.75;
 const COLORS = ['#ff2e4d', '#ffd84a', '#22c95e', '#ffffff', '#ff4fc3', '#1fb6ff', '#ff7a1a'].map((color) => new Color(color));
@@ -13,6 +13,17 @@ const COLORS = ['#ff2e4d', '#ffd84a', '#22c95e', '#ffffff', '#ff4fc3', '#1fb6ff'
 // Where sparks may be, in metres of the play plane, how large they are, and the gorilla they keep away from.
 export interface Space { left: number; right: number; low: number; top: number; size: number; feet: { x: number; y: number } }
 interface Burst { x: number; y: number; time: number; reach: number; size: number }
+
+// Where burst number i of a round of them is, and how far its sparks fly.
+export function placeBurst(i: number, { left, right, low, top, size, feet }: Space): { x: number; y: number; reach: number } {
+  // Each has its own strip from left to right, so that they spread over the whole width.
+  const reach = REACH * size * between(0.7, 1);
+  const x = left + reach / 2 + ((right - left - reach) * (((i * 5) % BURSTS) + Math.random())) / BURSTS;
+  // Sparks beside or above the gorilla, not on it.
+  const lowest = (Math.abs(x - feet.x) < reach + 7 ? Math.max(low, feet.y + 17) : low) + reach;
+  const highest = top - reach / 2;
+  return { x, y: between(Math.min(lowest, highest), highest), reach };
+}
 
 // Bursts of square sparks just in front of the city. Unlit, so they are as bright by day.
 export class Fireworks {
@@ -36,18 +47,12 @@ export class Fireworks {
     this.mesh.visible = false;
   }
 
-  #burst(i: number, { left, right, low, top, size, feet }: Space, time: number): Burst {
+  #burst(i: number, space: Space, time: number): Burst {
     const main = Math.floor(Math.random() * COLORS.length);
     const other = (main + 1 + Math.floor(Math.random() * (COLORS.length - 1))) % COLORS.length;
     for (let spark = 0; spark < SPARKS; spark++) this.mesh.setColorAt(i * SPARKS + spark, COLORS[spark % 3 ? main : other]);
     this.mesh.instanceColor!.needsUpdate = true;
-    // Each has its own strip from left to right, so that they spread over the whole width.
-    const reach = REACH * size * between(0.7, 1);
-    const x = left + reach / 2 + ((right - left - reach) * (((i * 5) % BURSTS) + Math.random())) / BURSTS;
-    // Sparks beside or above the gorilla, not on it.
-    const lowest = (Math.abs(x - feet.x) < reach + 7 ? Math.max(low, feet.y + 17) : low) + reach;
-    const highest = top - reach / 2;
-    return { x, y: between(Math.min(lowest, highest), highest), time, reach, size: SIZE * size };
+    return { ...placeBurst(i, space), time, size: SIZE * space.size };
   }
 
   update(seconds: number, space: Space, reducedMotion: boolean): void {
