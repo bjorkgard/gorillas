@@ -2,6 +2,12 @@
 
 Notable changes to the game, newest first. The current version number is in `VERSION`. It is separate from `VERSION` in `src/net.ts`, which only tells whether two online players can play each other.
 
+## 0.5.0 - 2027-01-01
+
+### Changed
+
+- Angle and velocity are set with two sliders instead of typed. A number above each slider shows the value, and both go back to 45° and 50 m/s every turn. The sliders move in whole steps.
+
 ## 0.4.1 - 2027-01-01
 
 ### Changed

@@ -8,12 +8,11 @@ A browser remake of the 1991 QBasic game Gorillas: two gorillas stand on New Yor
 
 Each turn:
 
-1. Type an angle from 0 to 90 degrees. 0 is straight across, towards your opponent; 90 is straight up.
-2. Press Enter.
-3. Type a velocity from 1 to 100 m/s.
-4. Press Enter or click Throw.
+1. Drag the angle slider, from 0 to 90 degrees. 0 is straight across, towards your opponent; 90 is straight up.
+2. Drag the velocity slider, from 1 to 100 m/s.
+3. Click Throw.
 
-Both numbers can have one decimal.
+The numbers above the sliders show what you have set. With the keyboard, the arrow keys move a slider, and Enter goes from angle to velocity and then throws. Both sliders go back to the middle after every turn.
 
 - Only a direct hit on a gorilla scores. If you hit yourself, your opponent gets the point.
 - Stones blow holes in the buildings. The holes stay for the rest of the round.
