@@ -57,7 +57,7 @@ Or build the game:
 npm run build
 ```
 
-The result is `dist/index.html`, a single file that you can open straight from disk. The `og.png` beside it is only for link previews.
+The result is `dist/index.html`, a single file that you can open straight from disk. The `og.png` beside it is only for link previews, and `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` and `manifest.webmanifest` are the app icons and app information.
 
 ## Online play
 

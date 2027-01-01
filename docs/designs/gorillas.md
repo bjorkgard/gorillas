@@ -61,7 +61,7 @@ Wireframe: `docs/designs/gorillas-wireframe.png` in the project folder. It shows
 | `src/render/` | Sky, home skyline, city, gorillas, effects, victory scene |
 | `src/ui.ts`, `src/main.ts` | Forms, in-game text, screen changes |
 
-Build: Vite with `vite-plugin-singlefile`, output `dist/index.html`, plus `dist/og.png`, the picture that a shared link shows (copied from `public/`). Tests run on Node's built-in test runner, so there is no test dependency. They load the `.ts` files directly through Node's built-in type stripping, so use Node 24 or later and only TypeScript syntax that can be stripped (no enums, namespaces or parameter properties). Versions current on 2027-01-01: three 0.188.0, vite 8.4.6, vite-plugin-singlefile 2.3.4 (declares Vite 8 support), typescript 7.1.2.
+Build: Vite with `vite-plugin-singlefile`, output `dist/index.html`, plus `dist/og.png`, the picture that a shared link shows, and `dist/apple-touch-icon.png`, `dist/icon-192.png`, `dist/icon-512.png` and `dist/manifest.webmanifest`, the app icons and app information (all copied from `public/`). The tab icon, `src/icon.svg`, is inside `index.html`. Tests run on Node's built-in test runner, so there is no test dependency. They load the `.ts` files directly through Node's built-in type stripping, so use Node 24 or later and only TypeScript syntax that can be stripped (no enums, namespaces or parameter properties). Versions current on 2027-01-01: three 0.188.0, vite 8.4.6, vite-plugin-singlefile 2.3.4 (declares Vite 8 support), typescript 7.1.2.
 
 ### City
 

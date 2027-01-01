@@ -15,8 +15,10 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="A pixel gorilla dances on a rooftop at sunset under fireworks, beside the title Gorillas" />
     <meta name="twitter:card" content="summary_large_image" />
-    <!-- No icon: otherwise browsers ask the relay for one, which counts as a request. -->
-    <link rel="icon" href="data:," />
+    <!-- Inside the page, so that it works from disk and browsers do not ask the relay for a missing icon, which counts as a request. -->
+    <link rel="icon" type="image/svg+xml" href="/src/icon.svg?inline" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <style>
       /* src/render/scene.ts knows the heights of #bar and #throw and the top of #throw and #marker: BAR and PANELS there.
          THROW_END (346) is the margin of #throw (16) plus its width (330).
