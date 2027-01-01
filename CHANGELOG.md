@@ -2,6 +2,12 @@
 
 Notable changes to the game, newest first. The current version number is in `VERSION`. It is separate from `VERSION` in `src/net.ts`, which only tells whether two online players can play each other.
 
+## 0.4.0 - 2027-01-01
+
+### Changed
+
+- Opening an invite link no longer joins at once as "Guest". It shows the join page with the code filled in, and the player types a name first.
+
 ## 0.3.0 - 2027-01-01
 
 ### Added

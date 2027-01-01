@@ -234,17 +234,22 @@ function createTable(stage: Stage, title: string): HTMLElement {
 
 export function showOnline(): void {
   show('online');
+  get('create').hidden = false;
+  onlineName.removeAttribute('form');
   showConnecting('');
   get('no-relay').hidden = hasRelay;
   get('online-forms').hidden = !hasRelay;
   (hasRelay ? onlineName : get('online-back')).focus();
 }
 
-// An invite link was opened. Returns its code, or shows the problem with it and returns null.
-export function showInvite(text: string): string | null {
+// An invite link was opened: only joining is offered, so that Create is not pressed by mistake.
+export function showInvite(text: string): void {
   showOnline();
+  get('create').hidden = true;
+  // The name field is outside the forms: this makes Enter in it join.
+  onlineName.setAttribute('form', 'join');
   code.value = text;
-  return check(code, readCode)?.code ?? null;
+  check(code, readCode);
 }
 
 // Also clears what went wrong before.
