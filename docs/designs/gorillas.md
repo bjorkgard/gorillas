@@ -8,7 +8,7 @@ Mode: Builder
 
 ## Problem Statement
 
-A browser remake of the 1991 QBasic game Gorillas. Two gorillas stand on New York rooftops and take turns throwing an exploding stone by typing an angle and a velocity. New compared with the original: a 3D city, play against a bot, play online with a join code, local tournaments, and a home page whose skyline follows the time of day. The deliverable is one `index.html`, written in TypeScript with three.js.
+A browser remake of the 1991 QBasic game Gorillas. Two gorillas stand on New York rooftops and take turns throwing an exploding stone by setting an angle and a velocity with two sliders. New compared with the original: a 3D city, play against a bot, play online with a join code, local tournaments, and a home page whose skyline follows the time of day. The deliverable is one `index.html`, written in TypeScript with three.js.
 
 ## What Makes This Cool
 
@@ -29,7 +29,7 @@ A browser remake of the 1991 QBasic game Gorillas. Two gorillas stand on New Yor
 Confirmed by the owner:
 
 1. One gorilla per side, two in total.
-2. Gameplay happens on a flat 2D plane. three.js supplies depth, light and debris. Angle and velocity are the only inputs.
+2. Gameplay happens on a flat 2D plane. three.js supplies depth, light and debris. Angle and velocity, each set with a slider, are the only inputs.
 3. TypeScript source is built into one `index.html`.
 4. First to N hits wins the match; N defaults to 3. A player who hits themself gives the opponent the point.
 5. Each hit on a gorilla ends the round. A new round has a new skyline, positions and wind. Craters stay until the round ends.
@@ -76,7 +76,7 @@ Build: Vite with `vite-plugin-singlefile`, output `dist/index.html`, plus `dist/
 
 ### Throw
 
-- The player types the angle, presses Enter, types the velocity, presses Enter. Angle is 0 to 90 degrees: 0 points at the opponent, 90 straight up. Velocity is 1 to 100 m/s. One decimal is allowed, written with a point or a comma. The fields are text fields that we read ourselves, because browsers treat a decimal comma in number fields differently. Invalid input keeps the field focused and says what is allowed. A visible Throw button does the same as Enter.
+- The player drags the angle slider and the velocity slider, then clicks Throw. Angle is 0 to 90 degrees: 0 points at the opponent, 90 straight up. Velocity is 1 to 100 m/s. Both move in whole steps, so no wrong value can be set. A number above each slider shows where it stands. Both start every turn at 45° and 50 m/s. By keyboard, the arrow keys move a slider, Enter goes from angle to velocity, and Enter again throws.
 - Gravity is 9.81 m/s². Wind is a constant value per round, uniform from -15 to +15 m/s, and pushes the stone sideways with an acceleration of 0.15 × wind.
 - Flight uses fixed steps of 1/240 s, so a stone moves about half a cell at most per step and cannot jump through one. It collides as a point, and cutting across the very corner of a cell is accepted. It is shown at double speed: hitting shots took 5.8 s of simulated time in the median, 14.7 s at the 95th percentile.
 - The stone starts 1 m above the middle of the thrower's hit box, so it starts outside it. If it falls back onto the thrower, even at once, that is a self-hit.
@@ -195,7 +195,7 @@ Automated, one test file beside each source file:
 | Throw | no wind matches the textbook range; wind moves the landing point its own way for both players; a weak throw straight up is a self-hit; the fastest stone does not pass through a one-cell wall; leaving the sides or falling below ground ends the throw |
 | Building hits | cells inside the radius are gone; a tower cut clean through falls although its neighbour stands; no cell is left hanging; a gorilla with one solid cell under its feet stays; with none it lands on the highest one below; same for the flag |
 | Match | self-hit gives the opponent the point; turns and starting player alternate; first to N ends it, also for N = 1; the starter swaps in a rematch |
-| Input | `45,5` and `45.5` are equal; empty, text, negative, over the limit and two decimals are refused |
+| Input | the sliders in `index.html` cover 0 to 90 degrees and 1 to 100 m/s in whole steps and start inside them |
 | Bot | finds a hit in a playable city; throws the closest shot when none exists; its error shrinks after a miss |
 | Messages | wrong type, out of turn, repeated throw number, not-a-number, too large, velocity components that do not match, wrong grid size and long names are all refused; a full state survives packing and unpacking and stays under 16,384 characters |
 | Relay | exchange both ways, the three refusals, leaving and rejoining, size limit, imitated relay messages; the connection limit; all in `relay/test.mjs` |
