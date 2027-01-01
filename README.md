@@ -57,11 +57,13 @@ Or build the game:
 npm run build
 ```
 
-The result is `dist/index.html`, a single file that you can open straight from disk.
+The result is `dist/index.html`, a single file that you can open straight from disk. The `og.png` beside it is only for link previews.
 
 ## Online play
 
 Online play needs a relay: a small server that passes messages between the two players. It runs on Cloudflare, so you need a Cloudflare account. Without a relay address the game says that online play is unavailable. All other modes work without a network.
+
+If you run your own copy, change the addresses in the `og:` tags in `index.html` and in `relay/test.mjs`, so that shared links show and open your game.
 
 All commands below start in the main folder. Install the relay's dependencies:
 
