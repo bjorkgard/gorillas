@@ -253,3 +253,30 @@ test('a shared link has a picture', async () => {
   assert.equal(png.readUInt32BE(16), Number(meta('og:image:width')));
   assert.equal(png.readUInt32BE(20), Number(meta('og:image:height')));
 });
+
+test('the page has icons', async () => {
+  const base = `http://127.0.0.1:${port}/`;
+  const html = await (await fetch(base)).text();
+  const link = (rel) => html.match(new RegExp(`<link rel="${rel}"[^>]*? href="([^"]*)"`))?.[1];
+  const png = async (href, size) => {
+    const res = await fetch(new URL(href, base));
+    assert.equal(res.status, 200, href);
+    assert.equal(res.headers.get('content-type'), 'image/png', href);
+    const data = Buffer.from(await res.arrayBuffer());
+    assert.equal(`${data.readUInt32BE(16)}x${data.readUInt32BE(20)}`, size, href);
+  };
+  assert.ok(link('icon')?.startsWith('data:image/svg+xml,'), 'no inline tab icon');
+  assert.ok(link('apple-touch-icon'), 'no touch icon');
+  await png(link('apple-touch-icon'), '180x180');
+  assert.ok(link('manifest'), 'no manifest');
+  const res = await fetch(new URL(link('manifest'), base));
+  assert.equal(res.status, 200);
+  const manifest = await res.json();
+  for (const key of ['name', 'start_url', 'display']) assert.ok(manifest[key], `no ${key}`);
+  for (const size of ['192x192', '512x512']) assert.ok(manifest.icons.some((i) => i.sizes === size && !i.purpose), `no ${size} icon`);
+  assert.ok(manifest.icons.some((i) => i.purpose === 'maskable'), 'no maskable icon');
+  for (const icon of manifest.icons) {
+    assert.equal(icon.type, 'image/png');
+    await png(new URL(icon.src, res.url).href, icon.sizes);
+  }
+});
