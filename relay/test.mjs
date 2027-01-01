@@ -239,6 +239,8 @@ test('the relay serves the game', async () => {
   const invite = await fetch(`http://127.0.0.1:${port}/?join=ABC29`);
   assert.equal(invite.status, 200);
   assert.equal(await invite.text(), page);
+  // Outside #menu, which is hidden on every other page.
+  assert.match(page, /<\/div>\s*(<!--.*?-->\s*)?<p id="version">/);
 });
 
 test('a shared link has a picture', async () => {

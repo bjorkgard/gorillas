@@ -12,6 +12,12 @@ Notable changes to the game, newest first. The current version number is in `VER
 
 - A code that no longer works leaves the waiting screen at once.
 
+## 0.2.1 - 2027-01-01
+
+### Changed
+
+- The version number shows in the lower right corner of every page, not only the start page.
+
 ## 0.2.0 - 2027-01-01
 
 ### Added
