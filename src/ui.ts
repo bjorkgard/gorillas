@@ -30,6 +30,7 @@ const playerFields = Array.from({ length: MAX_PLAYERS }, (_, i) => createPlayerF
 const onlineName = get<HTMLInputElement>('online-name');
 const code = get<HTMLInputElement>('code');
 const leave = get<HTMLDialogElement>('leave');
+const help = get<HTMLDialogElement>('help');
 // From a change of screen until the next frame: a second Enter would still reach a button of the old screen, or press
 // one of the new screen that nobody has seen yet.
 let isNewScreen = false;
@@ -88,6 +89,8 @@ export function connect(actions: Actions): void {
   get('local').addEventListener('click', () => showSetup(false));
   get('play-online').addEventListener('click', showOnline);
   get('tournament').addEventListener('click', showPlayersSetup);
+  get('how-to-play').addEventListener('click', () => help.showModal());
+  get('help-close').addEventListener('click', () => help.close());
   get('setup').addEventListener('submit', (event) => {
     event.preventDefault();
     const target = Number(get<HTMLSelectElement>('target').value);

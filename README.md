@@ -2,7 +2,7 @@
 
 A browser remake of the 1991 QBasic game Gorillas: two gorillas stand on New York rooftops and take turns throwing exploding stones.
 
-![The home page at night: the Gorillas title and four menu buttons over a lit New York skyline](docs/images/home.png)
+![The home page at night: the Gorillas title and five menu buttons over a lit New York skyline](docs/images/home.png)
 
 ## How to play
 

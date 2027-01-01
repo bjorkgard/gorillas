@@ -57,6 +57,11 @@
       /* Dark all around the letters, so that they are readable against every sky. */
       #menu .rim { fill: #0b1a4a; stroke: #0b1a4a; stroke-width: 2; }
       #menu button { height: 48px; }
+      /* Scrolls in low windows. The 7px around the buttons keep their focus outline from being cut off. */
+      @media (max-height: 440px) {
+        #menu { top: 0; bottom: 0; left: 57px; width: auto; grid-template-columns: 320px; align-content: start; padding: 48px 7px 7px; overflow-y: auto; scroll-padding: 7px; }
+      }
+      #version { position: fixed; right: 16px; bottom: 16px; padding: 2px 6px; background: #0b1a4a; font-size: 14px; }
       #setup, #players-setup, #online, #waiting { left: 64px; transform: translateY(-50%); max-width: calc(100vw - 96px); }
       #winner, #rematch, #ended-text { overflow-wrap: anywhere; }
 
@@ -96,9 +101,11 @@
       /* On the side away from the winner: VICTORY_END in src/render/scene.ts is its width plus the largest margin. */
       #victory[data-winner='0'] { left: auto; right: clamp(16px, 4vw, 58px); transform: translateY(-50%); }
       #victory[data-winner='1'] { left: clamp(16px, 4vw, 58px); transform: translateY(-50%); }
-      #leave { margin: 0; right: auto; bottom: auto; color: #fff; }
-      #leave:not([open]) { display: none; }
-      #leave::backdrop { background: #0008; }
+      dialog { margin: 0; right: auto; bottom: auto; color: #fff; }
+      dialog:not([open]) { display: none; }
+      dialog::backdrop { background: #0008; }
+      #help { width: 900px; gap: 12px; }
+      #help ol, #help ul { margin: 0; padding-left: 24px; }
 
       #bar {
         position: fixed; top: 0; left: 0; right: 0; height: 56px; padding: 0 16px; background: #0b1a4a;
@@ -139,6 +146,8 @@
       <button id="local">Two players, one computer</button>
       <button id="play-online">Play online</button>
       <button id="tournament">Tournament</button>
+      <button id="how-to-play">How to play</button>
+      <p id="version">Version %VERSION%</p>
     </div>
 
     <form id="setup" class="panel" novalidate hidden>
@@ -306,6 +315,32 @@
       <div class="row">
         <button id="leave-no" class="main">Stay</button>
         <button id="leave-yes">Leave</button>
+      </div>
+    </dialog>
+
+    <!-- The same text as "How to play" in README.md: change both. -->
+    <dialog id="help" class="panel" aria-labelledby="help-title">
+      <!-- The focus starts here: on Close it would scroll the title away, and a held Enter would close the box again. -->
+      <h2 id="help-title" tabindex="-1" autofocus>How to play</h2>
+      <p>Each turn:</p>
+      <ol>
+        <li>Type an angle from 0 to 90 degrees. 0 is straight across, towards your opponent; 90 is straight up.</li>
+        <li>Press Enter.</li>
+        <li>Type a velocity from 1 to 100 m/s.</li>
+        <li>Press Enter or click Throw.</li>
+      </ol>
+      <p>Both numbers can have one decimal.</p>
+      <ul>
+        <li>Only a direct hit on a gorilla scores. If you hit yourself, your opponent gets the point.</li>
+        <li>Stones blow holes in the buildings. The holes stay for the rest of the round.</li>
+        <li>A hit ends the round, and a new city appears.</li>
+        <li>Wind blows up to 15 m/s to the left or right and changes each round. Check the bar at the top, or watch the clouds, flying paper and flag.</li>
+        <li>Players take turns throwing, and also take turns starting each new round, whoever scored.</li>
+        <li>The first to the chosen number of hits wins: 1 to 10, normally 3.</li>
+      </ul>
+      <p>The sky follows your computer's clock, through night, dawn, day and dusk.</p>
+      <div class="row">
+        <button id="help-close" class="main">Close</button>
       </div>
     </dialog>
 
