@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gorillas</title>
+    <!-- No icon: otherwise browsers ask the relay for one, which counts as a request. -->
+    <link rel="icon" href="data:," />
+    <style>
+      /* src/render/scene.ts knows the heights of #bar and #throw and the top of #throw and #marker: BAR and PANELS there.
+         THROW_END (346) is the margin of #throw (16) plus its width (330).
+         PANELS (168) is the top of #throw (64) plus its height (100) plus 4 spare. */
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      body {
+        margin: 0; height: 100vh; overflow: hidden; color: #fff;
+        background: #0a3fc4; /* until src/render/scene.ts paints the sky of the hour */
+        font: 16px/1.25 ui-monospace, Menlo, Consolas, monospace;
+      }
+      canvas { position: fixed; inset: 0; display: block; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { font-size: 28px; }
+      input, select, button { font: inherit; height: 30px; border: 2px solid #fff; border-radius: 0; padding: 0 8px; }
+      input, select { background: #fff; color: #000; }
+      button { background: #0b1a4a; color: #fff; cursor: pointer; }
+      button:hover { background: #24398a; }
+      button.main { background: #ffd84a; border-color: #ffd84a; color: #0b1a4a; font-weight: bold; }
+      button.main:hover { background: #fff; border-color: #fff; }
+      :focus-visible { outline: 3px solid #ff8a3c; outline-offset: 2px; }
+      /* On the open sky the orange alone almost vanishes at dusk. */
+      #menu button:focus-visible { box-shadow: 0 0 0 7px #0b1a4a; }
+      .error { color: #ffd84a; font-size: 14px; }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+      .panel {
+        position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 400px; padding: 24px;
+        background: #0b1a4a; border: 2px solid #fff; display: grid; gap: 16px;
+      }
+      .field { display: grid; gap: 4px; }
+      .row { display: flex; gap: 16px; }
+      .row button, .panel > button, #online button { flex: 1; height: 40px; }
+      .small { font-size: 14px; }
+      /* The landmarks of the skyline stand to the right of these, or below: MENU_END in src/render/scene.ts is where #menu ends. */
+      #menu { position: fixed; top: 48px; left: 64px; width: 320px; display: grid; gap: 12px; }
+      #menu svg { display: block; width: 318px; height: 60px; margin-bottom: 12px; fill: #ffd84a; }
+      /* Dark all around the letters, so that they are readable against every sky. */
+      #menu .rim { fill: #0b1a4a; stroke: #0b1a4a; stroke-width: 2; }
+      #menu button { height: 48px; }
+      #setup, #players-setup, #online, #waiting { left: 64px; transform: translateY(-50%); max-width: calc(100vw - 96px); }
+      #winner, #rematch, #ended-text { overflow-wrap: anywhere; }
+
+      #setup { width: 320px; }
+      #players-setup { width: 900px; }
+      #players-setup .row { align-items: end; }
+      #players-setup .row p { flex: 1; min-height: 30px; align-content: center; }
+      #players { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 16px; align-items: start; }
+      #players input { width: 100%; }
+
+      #standings { width: 640px; }
+      #standings.tied { width: 960px; }
+      #standings-title, #next { overflow-wrap: anywhere; }
+      #stages { display: grid; gap: 24px; align-items: start; }
+      .tied #stages { grid-template-columns: 1fr 1fr; }
+      /* The panel's other parts need 190px. The padding leaves room for the focus outline. */
+      #tiebreaks { display: grid; gap: 20px; max-height: calc(100vh - 190px); overflow-y: auto; padding-right: 12px; }
+      #stages h2 { font-size: 18px; margin-bottom: 4px; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { height: 25px; padding: 0 0 0 16px; border-bottom: 1px solid #fff5; text-align: right; }
+      /* One line each, so that 12 rows fit into 600px: the name takes what the numbers leave and is cut there. */
+      th:first-child { width: 100%; max-width: 0; padding: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      thead th { font-size: 14px; font-weight: normal; white-space: nowrap; }
+      #standings .row { align-items: center; }
+      #next { flex: 1; }
+      #standings .row button { flex: none; padding: 0 20px; }
+
+      #online { width: 640px; }
+      #online h2 { font-size: 20px; }
+      #online-forms { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; }
+      #online-forms > .field, #online-forms > p { grid-column: 1 / 3; }
+      /* The button at the bottom, so that both are on one line. */
+      #online-forms form { display: grid; gap: 12px; grid-template-rows: auto 1fr auto; }
+      #online-forms .field { align-content: start; }
+      #code { text-transform: uppercase; }
+      #room { font-size: 56px; font-weight: bold; letter-spacing: 8px; color: #ffd84a; user-select: all; }
+      /* On the side away from the winner: VICTORY_END in src/render/scene.ts is its width plus the largest margin. */
+      #victory[data-winner='0'] { left: auto; right: clamp(16px, 4vw, 58px); transform: translateY(-50%); }
+      #victory[data-winner='1'] { left: clamp(16px, 4vw, 58px); transform: translateY(-50%); }
+      #leave { margin: 0; right: auto; bottom: auto; color: #fff; }
+      #leave:not([open]) { display: none; }
+      #leave::backdrop { background: #0008; }
+
+      #bar {
+        position: fixed; top: 0; left: 0; right: 0; height: 56px; padding: 0 16px; background: #0b1a4a;
+        display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
+      }
+      .player { display: flex; gap: 12px; min-width: 0; font-size: 18px; font-weight: bold; }
+      .player.right { justify-content: end; }
+      .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .score { color: #ffd84a; }
+      #middle { display: flex; align-items: center; gap: 16px; text-align: center; white-space: nowrap; }
+      #info { font-size: 14px; }
+      #status { min-height: 20px; max-width: 50vw; overflow: hidden; text-overflow: ellipsis; }
+
+      #throw {
+        position: fixed; top: 64px; height: 100px; width: 330px; padding: 8px 12px; background: #0b1a4a;
+        display: grid; grid-template-columns: 80px 76px 36px 1fr; gap: 0 8px; align-items: center; align-content: center;
+      }
+      #throw[data-player='0'] { left: 16px; }
+      #throw[data-player='1'] { right: 16px; }
+      #throw input { margin: 2px 0; }
+      #throw button { grid-area: 1 / 4 / 5 / 5; height: 64px; }
+      #throw .error { grid-column: 1 / 4; white-space: nowrap; font-size: 13px; }
+
+      #marker { position: fixed; top: 60px; left: 0; padding: 2px 6px; background: #0b1a4a; white-space: nowrap; }
+    </style>
+  </head>
+  <body>
+    <div id="menu">
+      <h1>
+        <svg viewBox="-1 -1 53 10" role="img" aria-label="Gorillas" shape-rendering="crispEdges">
+          <defs><path id="letters" d="M1 0h4v1h-4zM0 1h2v1h-2zM4 1h2v1h-2zM0 2h2v1h-2zM0 3h2v1h-2zM3 3h3v1h-3zM0 4h2v1h-2zM4 4h2v1h-2zM0 5h2v1h-2zM4 5h2v1h-2zM1 6h4v1h-4zM8 0h4v1h-4zM7 1h2v1h-2zM11 1h2v1h-2zM7 2h2v1h-2zM11 2h2v1h-2zM7 3h2v1h-2zM11 3h2v1h-2zM7 4h2v1h-2zM11 4h2v1h-2zM7 5h2v1h-2zM11 5h2v1h-2zM8 6h4v1h-4zM14 0h5v1h-5zM14 1h2v1h-2zM18 1h2v1h-2zM14 2h2v1h-2zM18 2h2v1h-2zM14 3h5v1h-5zM14 4h2v1h-2zM17 4h2v1h-2zM14 5h2v1h-2zM18 5h2v1h-2zM14 6h2v1h-2zM18 6h2v1h-2zM21 0h2v1h-2zM21 1h2v1h-2zM21 2h2v1h-2zM21 3h2v1h-2zM21 4h2v1h-2zM21 5h2v1h-2zM21 6h2v1h-2zM24 0h2v1h-2zM24 1h2v1h-2zM24 2h2v1h-2zM24 3h2v1h-2zM24 4h2v1h-2zM24 5h6v1h-6zM24 6h6v1h-6zM31 0h2v1h-2zM31 1h2v1h-2zM31 2h2v1h-2zM31 3h2v1h-2zM31 4h2v1h-2zM31 5h6v1h-6zM31 6h6v1h-6zM39 0h4v1h-4zM38 1h2v1h-2zM42 1h2v1h-2zM38 2h2v1h-2zM42 2h2v1h-2zM38 3h6v1h-6zM38 4h2v1h-2zM42 4h2v1h-2zM38 5h2v1h-2zM42 5h2v1h-2zM38 6h2v1h-2zM42 6h2v1h-2zM46 0h5v1h-5zM45 1h2v1h-2zM45 2h2v1h-2zM46 3h4v1h-4zM49 4h2v1h-2zM49 5h2v1h-2zM45 6h5v1h-5z" /></defs>
+          <use href="#letters" class="rim" />
+          <use href="#letters" class="rim" y="1" />
+          <use href="#letters" />
+        </svg>
+      </h1>
+      <button id="bot">Play the bot</button>
+      <button id="local">Two players, one computer</button>
+      <button id="play-online">Play online</button>
+      <button id="tournament">Tournament</button>
+    </div>
+
+    <form id="setup" class="panel" novalidate hidden>
+      <h1>Gorillas</h1>
+      <div class="field">
+        <label id="name0-label" for="name0">Left player</label>
+        <input id="name0" autocomplete="off" aria-describedby="name0-error" />
+        <p id="name0-error" class="error" role="alert"></p>
+      </div>
+      <div id="right-player" class="field">
+        <label for="name1">Right player</label>
+        <input id="name1" autocomplete="off" aria-describedby="name1-error" />
+        <p id="name1-error" class="error" role="alert"></p>
+      </div>
+      <div class="field">
+        <label for="target">Hits to win</label>
+        <select id="target"></select>
+      </div>
+      <div class="row">
+        <button class="main">Start</button>
+        <button id="setup-back" type="button">Back</button>
+      </div>
+    </form>
+
+    <form id="players-setup" class="panel" novalidate hidden>
+      <h1>Tournament</h1>
+      <div class="row">
+        <div class="field">
+          <label for="player-count">Number of players</label>
+          <select id="player-count"></select>
+        </div>
+        <div class="field">
+          <label for="tournament-target">Hits to win each match</label>
+          <select id="tournament-target"></select>
+        </div>
+        <p id="match-count" role="status"></p>
+      </div>
+      <div id="players"></div>
+      <div class="row">
+        <button class="main">Start</button>
+        <button id="players-back" type="button">Back</button>
+      </div>
+    </form>
+    <template id="player">
+      <div class="field">
+        <label></label>
+        <input autocomplete="off" />
+        <p class="error" role="alert"></p>
+      </div>
+    </template>
+
+    <div id="standings" class="panel" role="group" aria-labelledby="standings-title next" hidden>
+      <h1 id="standings-title"></h1>
+      <div id="stages">
+        <div id="main-stage"></div>
+        <div id="tiebreaks" role="group" aria-label="Tiebreaks" tabindex="0"></div>
+      </div>
+      <div class="row">
+        <p id="next"></p>
+        <button id="start-match" class="main">Start match</button>
+        <button id="standings-exit">Exit</button>
+        <button id="standings-home" class="main">Home</button>
+      </div>
+    </div>
+    <template id="stage">
+      <section>
+        <h2></h2>
+        <table>
+          <thead><tr><th scope="col">Name</th><th scope="col">Matches played</th><th scope="col">Wins</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </template>
+
+    <div id="online" class="panel" hidden>
+      <h1>Play online</h1>
+      <p id="no-relay">This copy of the game has no relay address, so you cannot play online. Two players on one computer still works.</p>
+      <div id="online-forms">
+        <div class="field">
+          <label for="online-name">Your name</label>
+          <input id="online-name" autocomplete="off" aria-describedby="online-name-error" />
+          <p id="online-name-error" class="error" role="alert"></p>
+        </div>
+        <form id="create" novalidate>
+          <h2>Create a game</h2>
+          <div class="field">
+            <label for="online-target">Hits to win</label>
+            <select id="online-target"></select>
+          </div>
+          <button class="main">Create</button>
+        </form>
+        <form id="join" novalidate>
+          <h2>Join a game</h2>
+          <div class="field">
+            <label for="code">Code</label>
+            <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="code-error" />
+            <p id="code-error" class="error" role="alert"></p>
+          </div>
+          <button class="main">Join</button>
+        </form>
+        <p class="small">Names and throws pass through our relay at Cloudflare. Players do not see each other's IP address.</p>
+      </div>
+      <p id="online-status" role="status"></p>
+      <p id="online-error" class="error" role="alert"></p>
+      <button id="online-back">Back</button>
+    </div>
+
+    <div id="waiting" class="panel" role="group" aria-labelledby="waiting-title room" hidden>
+      <h2 id="waiting-title">Waiting for the other player</h2>
+      <p>Send them this code. They enter it under "Play online".</p>
+      <div role="status">
+        <p id="room"></p>
+        <p id="waiting-note"></p>
+      </div>
+      <button id="cancel">Cancel</button>
+    </div>
+
+    <div id="game" hidden>
+      <div id="bar">
+        <div class="player"><span id="left-name" class="name"></span><span id="left-score" class="score"></span></div>
+        <div id="middle">
+          <div>
+            <p id="info">First to <span id="first-to"></span> · Wind <span id="wind"></span> m/s <span id="arrow" role="img"></span></p>
+            <p id="status" role="status"></p>
+          </div>
+          <button id="exit">Exit</button>
+        </div>
+        <div class="player right"><span id="right-score" class="score"></span><span id="right-name" class="name"></span></div>
+      </div>
+      <form id="throw" novalidate>
+        <label for="angle">Angle</label>
+        <input id="angle" autocomplete="off" inputmode="decimal" aria-describedby="angle-error" />
+        <span>°</span>
+        <p id="angle-error" class="error" role="alert"></p>
+        <label for="velocity">Velocity</label>
+        <input id="velocity" autocomplete="off" inputmode="decimal" aria-describedby="velocity-error" />
+        <span>m/s</span>
+        <p id="velocity-error" class="error" role="alert"></p>
+        <button class="main">Throw</button>
+      </form>
+      <div id="marker" aria-hidden="true" hidden></div>
+    </div>
+
+    <div id="victory" class="panel" role="group" aria-labelledby="winner final" hidden>
+      <h2 id="winner"></h2>
+      <p id="final"></p>
+      <p id="rematch" role="status"></p>
+      <div class="row">
+        <button id="again" class="main">Play again</button>
+        <button id="home">Home</button>
+        <button id="to-standings" class="main">Show table</button>
+      </div>
+    </div>
+
+    <div id="ended" class="panel" role="group" aria-labelledby="ended-title ended-text" hidden>
+      <h2 id="ended-title">The match has ended</h2>
+      <p id="ended-text"></p>
+      <p>To play again, start a new game from the home screen.</p>
+      <button id="ended-home" class="main">Home</button>
+    </div>
+
+    <dialog id="leave" class="panel" aria-labelledby="leave-title" aria-describedby="leave-text">
+      <h2 id="leave-title"></h2>
+      <p id="leave-text"></p>
+      <div class="row">
+        <button id="leave-no" class="main">Stay</button>
+        <button id="leave-yes">Leave</button>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

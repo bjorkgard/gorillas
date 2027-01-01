@@ -1,0 +1,11 @@
+{
+  "name": "gorillas-relay",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-04-07",
+  "workers_dev": true,
+  "send_metrics": false,
+  "assets": { "directory": "../dist" },
+  "ratelimits": [{ "name": "CONNECTIONS", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }],
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+}
