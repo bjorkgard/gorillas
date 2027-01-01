@@ -386,7 +386,7 @@ test('online: 90 s of silence end the match; thinking for longer with signs of l
     both.deliver();
   }
   agree(both);
-  // Nothing on the page may move because of a sign of life: the player may be typing.
+  // Nothing on the page may move because of a sign of life: the player may be aiming.
   assert.deepEqual(both.changes, before);
   // The guest's computer goes silent without closing anything.
   for (let second = 0; second < 89; second++) { clock += 1000; both.host.tick(); }

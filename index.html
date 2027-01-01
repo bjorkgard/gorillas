@@ -126,13 +126,17 @@
 
       #throw {
         position: fixed; top: 64px; height: 100px; width: 330px; padding: 8px 12px; background: #0b1a4a;
-        display: grid; grid-template-columns: 80px 76px 36px 1fr; gap: 0 8px; align-items: center; align-content: center;
+        display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: repeat(2, 20px 22px); gap: 0 8px; align-items: center; align-content: center;
       }
       #throw[data-player='0'] { left: 16px; }
       #throw[data-player='1'] { right: 16px; }
-      #throw input { margin: 2px 0; }
-      #throw button { grid-area: 1 / 4 / 5 / 5; height: 64px; }
-      #throw .error { grid-column: 1 / 4; white-space: nowrap; font-size: 13px; }
+      #throw label, #throw span { line-height: 20px; }
+      /* A fixed width, so that nothing moves when the digits change. */
+      #throw span { justify-self: end; width: 8ch; text-align: right; font-variant-numeric: tabular-nums; }
+      #throw input { grid-column: 1 / 3; width: 100%; height: 22px; margin: 0; padding: 0 3px; border: 0; background: none; accent-color: #ffd84a; }
+      /* Inside, so that the outline does not cross the words above and below. */
+      #throw input:focus-visible { outline-offset: -2px; }
+      #throw button { grid-area: 1 / 3 / 5 / 4; height: 64px; }
 
       #marker { position: fixed; top: 60px; left: 0; padding: 2px 6px; background: #0b1a4a; white-space: nowrap; }
     </style>
@@ -293,13 +297,11 @@
       </div>
       <form id="throw" novalidate>
         <label for="angle">Angle</label>
-        <input id="angle" autocomplete="off" inputmode="decimal" aria-describedby="angle-error" />
-        <span>°</span>
-        <p id="angle-error" class="error" role="alert"></p>
+        <span id="angle-value" aria-hidden="true"></span>
+        <input id="angle" type="range" min="0" max="90" step="1" value="45" autocomplete="off" />
         <label for="velocity">Velocity</label>
-        <input id="velocity" autocomplete="off" inputmode="decimal" aria-describedby="velocity-error" />
-        <span>m/s</span>
-        <p id="velocity-error" class="error" role="alert"></p>
+        <span id="velocity-value" aria-hidden="true"></span>
+        <input id="velocity" type="range" min="1" max="100" step="1" value="50" autocomplete="off" />
         <button class="main">Throw</button>
       </form>
       <div id="marker" aria-hidden="true" hidden></div>
@@ -338,12 +340,11 @@
       <h2 id="help-title" tabindex="-1" autofocus>How to play</h2>
       <p>Each turn:</p>
       <ol>
-        <li>Type an angle from 0 to 90 degrees. 0 is straight across, towards your opponent; 90 is straight up.</li>
-        <li>Press Enter.</li>
-        <li>Type a velocity from 1 to 100 m/s.</li>
-        <li>Press Enter or click Throw.</li>
+        <li>Drag the angle slider, from 0 to 90 degrees. 0 is straight across, towards your opponent; 90 is straight up.</li>
+        <li>Drag the velocity slider, from 1 to 100 m/s.</li>
+        <li>Click Throw.</li>
       </ol>
-      <p>Both numbers can have one decimal.</p>
+      <p>The numbers above the sliders show what you have set. With the keyboard, the arrow keys move a slider, and Enter goes from angle to velocity and then throws. Both sliders go back to the middle after every turn.</p>
       <ul>
         <li>Only a direct hit on a gorilla scores. If you hit yourself, your opponent gets the point.</li>
         <li>Stones blow holes in the buildings. The holes stay for the rest of the round.</li>

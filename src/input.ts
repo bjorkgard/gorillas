@@ -1,14 +1,4 @@
-// Reads what a player typed. Returns the number, or a message saying what is allowed.
-
-import { MAX_SPEED } from './match.ts';
-
-function read(text: string, min: number, max: number): number | string {
-  const value = /^\d+([.,]\d)?$/.test(text.trim()) ? Number(text.replace(',', '.')) : NaN;
-  return value >= min && value <= max ? value : `${min} to ${max}, 1 decimal max`;
-}
-
-export const readAngle = (text: string) => read(text, 0, 90);
-export const readVelocity = (text: string) => read(text, 1, MAX_SPEED);
+// Reads the names a player typed. Returns the name, or a message saying what is allowed.
 
 const MAX_NAME = 16;
 

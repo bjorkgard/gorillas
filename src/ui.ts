@@ -1,6 +1,6 @@
 // Forms and text on the page. Knows nothing about drawing.
 
-import { readAngle, readName, readNameAgainstBot, readNames, readVelocity } from './input.ts';
+import { readName, readNameAgainstBot, readNames } from './input.ts';
 import type { Match, Throw } from './match.ts';
 import { hasRelay, inviteLink, readCode } from './net.ts';
 import { countMatches, MAX_PLAYERS, MIN_PLAYERS, nextMatch, ranking, type Stage, type Tournament } from './tournament.ts';
@@ -35,7 +35,7 @@ const help = get<HTMLDialogElement>('help');
 // From a change of screen until the next frame: a second Enter would still reach a button of the old screen, or press
 // one of the new screen that nobody has seen yet.
 let isNewScreen = false;
-const throwForm = get('throw');
+const throwForm = get<HTMLFormElement>('throw');
 const angle = get<HTMLInputElement>('angle');
 const velocity = get<HTMLInputElement>('velocity');
 // The setup form serves both the bot and two players.
@@ -75,8 +75,15 @@ function mark(field: HTMLInputElement, problem: string): void {
   if (problem !== '') field.focus();
 }
 
+// Writes where a slider stands into the number above it, and into what a screen reader says.
+function showValue(slider: HTMLInputElement): void {
+  const text = `${slider.value}${slider === angle ? '°' : ' m/s'}`;
+  get(`${slider.id}-value`).textContent = text;
+  slider.ariaValueText = text;
+}
+
 // Reads a field. Shows the problem there and returns null if there is one.
-function check<T extends number | object>(field: HTMLInputElement, read: (text: string) => T | string): T | null {
+function check<T extends object>(field: HTMLInputElement, read: (text: string) => T | string): T | null {
   const result = read(field.value);
   mark(field, typeof result === 'string' ? result : '');
   return typeof result === 'string' ? null : result;
@@ -145,23 +152,26 @@ export function connect(actions: Actions): void {
   get('waiting').addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && event.repeat) event.preventDefault();
   });
-  angle.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' || event.defaultPrevented) return;
-    event.preventDefault();
-    if (!event.repeat && check(angle, readAngle) !== null) velocity.focus();
-  });
-  // A held Enter key must not go on from one field to the next, or throw.
+  for (const [slider, next] of [[angle, () => velocity.focus()], [velocity, () => throwForm.requestSubmit()]] as const) {
+    slider.addEventListener('input', () => showValue(slider));
+    // Browsers differ in what Enter does on a slider, so we do it ourselves. A held Enter must not go on from angle to
+    // velocity, or throw, and one that is already stopped belongs to the screen before.
+    slider.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      const ignored = event.repeat || event.defaultPrevented;
+      event.preventDefault();
+      if (!ignored) next();
+    });
+  }
+  // A held Enter key must not press Throw.
   throwForm.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && event.repeat) event.preventDefault();
   });
   throwForm.addEventListener('submit', (event) => {
     event.preventDefault();
-    // The field keeps the focus until the next frame, so a second Enter can still arrive.
+    // The focus stays in the form until the next frame, so a second Enter can still arrive.
     if (throwForm.hidden) return;
-    const degrees = check(angle, readAngle);
-    if (degrees === null) return;
-    const speed = check(velocity, readVelocity);
-    if (speed !== null) actions.throw(degrees, speed);
+    actions.throw(angle.valueAsNumber, velocity.valueAsNumber);
   });
   for (const id of ['exit', 'standings-exit']) get(id).addEventListener('click', actions.exit);
   get('again').addEventListener('click', actions.again);
@@ -329,10 +339,9 @@ export function showTurn({ names, target, score, turn, round }: Match, waiting?:
   throwForm.dataset.player = String(turn);
   throwForm.hidden = waiting !== undefined;
   if (throwForm.hidden) return;
-  for (const field of [angle, velocity]) {
-    field.value = '';
-    mark(field, '');
-  }
+  throwForm.reset();
+  showValue(angle);
+  showValue(velocity);
   angle.focus();
 }
 

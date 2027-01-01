@@ -120,7 +120,7 @@ export class Online {
     if (this.end !== null) return;
     this.#heard = performance.now();
     const message = readMessage(text, otherPlayer(this.me));
-    // Nothing changes for the page, and the player may be typing.
+    // Nothing changes for the page, and the player may be aiming.
     if (message?.type === 'alive') return;
     if (message === null || !this.#accept(message)) {
       this.#send({ type: 'invalid' });
