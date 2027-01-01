@@ -1,7 +1,10 @@
 import { botThrow, playableRound } from './bot.ts';
+import { type Graphics, graphicsCookie, isSaved, readGraphics } from './graphics.ts';
 import { type Match, nextRound, otherPlayer, rematch, startMatch, takeThrow } from './match.ts';
 import { Link } from './net.ts';
 import { Online } from './online.ts';
+import { modern } from './render/modern/index.ts';
+import { old } from './render/old.ts';
 import { GameScene } from './render/scene.ts';
 import { launch, type Player } from './sim.ts';
 import { nextMatch, recordWin, startTournament, type Tournament } from './tournament.ts';
@@ -10,17 +13,43 @@ import * as ui from './ui.ts';
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
 const newRound = () => playableRound(newSeed()).round;
 
+// A browser may refuse cookies with an error. Then the choice lasts until the page closes.
+function readCookies(): string {
+  try {
+    return document.cookie;
+  } catch {
+    return '';
+  }
+}
+
+function saveGraphics(): void {
+  try {
+    document.cookie = graphicsCookie(graphics);
+  } catch {}
+}
+
+// Falls back to Old school, and says so in `graphics`, where Modern cannot start.
 function createScene(): GameScene {
   try {
-    return new GameScene(document.getElementById('marker')!);
+    return new GameScene(document.getElementById('marker')!, graphics === 'modern' ? modern : old);
   } catch (error) {
+    if (graphics === 'modern') {
+      console.error(error);
+      graphics = 'old';
+      return createScene();
+    }
     document.body.replaceChildren(
       'This game needs WebGL, which this browser does not support or has turned off.', document.getElementById('version')!);
     throw error;
   }
 }
 
-const scene = createScene();
+const cookies = readCookies();
+// The look on screen.
+let graphics: Graphics = readGraphics(cookies);
+// Again at each visit, so that it does not run out for a player who returns.
+if (isSaved(cookies)) saveGraphics();
+let scene = createScene();
 // Online this is a copy: the match as the page shows it.
 let match: Match | null = null;
 
@@ -161,6 +190,16 @@ function showOnlineVictory({ me, other, end, wantsRematch }: Online, match: Matc
   else if (wantsRematch[otherPlayer(me)]) ui.showRematch(`${other} wants to play again`, true);
 }
 
+// Only for the start page: the new scene knows nothing of a match.
+function switchGraphics(): void {
+  const wanted = graphics === 'modern' ? 'old' : 'modern';
+  graphics = wanted;
+  scene.dispose();
+  scene = createScene();
+  if (graphics === wanted) saveGraphics();
+  ui.showGraphics(graphics);
+}
+
 function goHome(): void {
   online?.leave();
   link?.close();
@@ -209,7 +248,9 @@ ui.connect({
   exit: () => (online !== null || tournament !== null ? ui.askToLeave(tournament !== null) : goHome()),
   again: () => (online !== null ? online.again() : begin(rematch(match!, newRound()))),
   home: goHome,
+  switchGraphics,
 });
+ui.showGraphics(graphics);
 ui.showHome();
 
 // An invite link. Its code leaves the address, so that a reload does not try an old game again.

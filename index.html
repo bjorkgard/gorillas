@@ -61,7 +61,7 @@
       #menu .rim { fill: #0b1a4a; stroke: #0b1a4a; stroke-width: 2; }
       #menu button { height: 48px; }
       /* Scrolls in low windows. The 7px around the buttons keep their focus outline from being cut off, and the 22px more at the bottom keep the last button above #version. */
-      @media (max-height: 448px) {
+      @media (max-height: 508px) {
         #menu { top: 0; bottom: 0; left: 57px; width: auto; grid-template-columns: 320px; align-content: start; padding: 48px 7px 29px; overflow-y: auto; scroll-padding: 7px 7px 29px; }
       }
       /* One line of text in every window, because scene.ts keeps room for one. */
@@ -156,6 +156,7 @@
       <button id="play-online">Play online</button>
       <button id="tournament">Tournament</button>
       <button id="how-to-play">How to play</button>
+      <button id="graphics"></button>
     </div>
     <!-- Outside every screen, so that it always shows, and before the panels, so that they cover it in low windows. -->
     <p id="version">Version %VERSION% · Created by natcraft.studio</p>

@@ -17,7 +17,7 @@ const FULL_WIND = 10; // m/s at which the flag is stretched
 
 const STREAMING = 0.15; // radians below level
 const HANGING = 1.35;
-const CALM = 0.2; // share of the normal pace with reduced motion
+export const CALM = 0.2; // share of the normal pace with reduced motion
 
 const box = new BoxGeometry();
 const cloudMaterial = new MeshBasicMaterial({ color: '#ffffff' });

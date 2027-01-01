@@ -14,7 +14,8 @@ export const LANDMARKS_HEIGHT = 158;
 // Roofs of ordinary towers stay below this.
 export const TOWERS_HEIGHT = 66;
 
-const HALF_WIDTH = 620;
+// The city reaches so far to both sides.
+export const HALF_WIDTH = 620;
 const ROWS = [
   // Nearest first. gap is the chance of a free place, haze the share of the colour of the air.
   { z: 0, depth: 14, from: 12, to: 27, gap: 0.12, haze: 0 },
