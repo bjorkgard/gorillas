@@ -58,7 +58,7 @@ Wireframe: `docs/designs/gorillas-wireframe.png` in the project folder. It shows
 | `src/net.ts` | Connection to the relay and message checks. The only file that knows about the relay |
 | `src/online.ts` | The protocol between the two online players. No DOM, no network |
 | `relay/` | The relay itself, a separate Cloudflare project with its own tests |
-| `src/render/` | Sky, home skyline, city, gorillas, effects, victory scene |
+| `src/render/` | Sky, home skyline, city, gorillas, effects, victory scene, as drawn in Old school. `modern/` holds the other look: see [the two looks](modern-graphics.md) |
 | `src/ui.ts`, `src/main.ts` | Forms, in-game text, screen changes |
 
 Build: Vite with `vite-plugin-singlefile`, output `dist/index.html`, plus `dist/og.png`, the picture that a shared link shows, and `dist/apple-touch-icon.png`, `dist/icon-192.png`, `dist/icon-512.png` and `dist/manifest.webmanifest`, the app icons and app information (all copied from `public/`). The tab icon, `src/icon.svg`, is inside `index.html`. Tests run on Node's built-in test runner, so there is no test dependency. They load the `.ts` files directly through Node's built-in type stripping, so use Node 24 or later and only TypeScript syntax that can be stripped (no enums, namespaces or parameter properties). Versions current on 2027-01-01: three 0.188.0, vite 8.4.6, vite-plugin-singlefile 2.3.4 (declares Vite 8 support), typescript 7.1.2.
@@ -99,11 +99,11 @@ Clouds and small bits of paper drift with the wind's direction and speed. The fl
 
 One sky module serves the home page and the game. It blends between night, dawn (around 07:00), day and dusk (around 19:00) by the visitor's clock, updates every minute, and sets sky colour, light, sun or moon position, stars and share of lit windows. Hours are fixed and do not follow the season. Online opponents may therefore see different skies.
 
-The sun or moon has a face. It looks shocked while a stone is within 20 m of it on screen, then smiles again. This belongs to the sky module and is visual only.
+The sun or moon has a face. It looks shocked while a stone is within 20 m of it on screen, then smiles again. This belongs to the sky module and is visual only. In Modern they have no face.
 
 ### Screens
 
-1. **Home:** skyline with recognisable shapes (Empire State, Chrysler, One World Trade Center), title and four choices: play the bot, two players on one computer, play online, tournament. A "How to play" button opens the rules in a box, and the version number and "Created by natcraft.studio" are in the lower right corner of every page.
+1. **Home:** skyline with recognisable shapes (Empire State, Chrysler, One World Trade Center), title and four choices: play the bot, two players on one computer, play online, tournament. A "How to play" button opens the rules in a box, a "Graphics" button switches between Modern and Old school, and the version number and "Created by natcraft.studio" are in the lower right corner of every page.
 2. **Setup:** player names (1 to 16 characters) and hits needed to win (1 to 10, default 3).
 3. **Game:** names and score at each side, wind in the middle, inputs on the active player's side, and an exit button.
 4. **Victory:** the winner dances on a rooftop with fireworks and the final score. Buttons: play again, home. Against the bot and on one computer, play again starts at once. In a tournament: show the table.

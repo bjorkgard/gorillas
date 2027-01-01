@@ -2,6 +2,13 @@
 
 Notable changes to the game, newest first. The current version number is in `VERSION`. It is separate from `VERSION` in `src/net.ts`, which only tells whether two online players can play each other.
 
+## 0.6.0 - 2027-01-01
+
+### Added
+
+- Modern graphics, the new default: a sky calculated for the time of day, brick, concrete and glass buildings, a street, and furry gorillas. Landmarks, water, flying pieces, fireworks and menus still have the old shapes.
+- A button on the start page switches between Modern and Old school, the original look. The choice is saved in a cookie.
+
 ## 0.5.0 - 2027-01-01
 
 ### Changed

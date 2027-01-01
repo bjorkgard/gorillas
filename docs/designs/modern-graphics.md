@@ -1,5 +1,7 @@
 # Two graphic styles: Modern and Old school
 
+**Status:** steps 1 to 3 (switch and cookie, sky, city and street, gorillas) are in version 0.6.0. Steps 4 to 6 (landmarks and water, effects, menus and speed) are not built yet.
+
 ## ELI5
 
 The game gets a second look. "Modern" tries to look like a real photo of New York: a real sky, brick and concrete walls, glass windows, furry gorillas, smoke and dust.
@@ -41,7 +43,7 @@ The owner asked for a realistic version as the default, with the original kept, 
 3. **The sky.** Pick: three.js' own calculated sky, which follows the clock minute by minute as today. The guide prefers sky photos, but one photo shows one hour, and four of them would add many megabytes.
 4. **Menus and panels.** Pick: in Modern they get a plain modern typeface, darker see-through panels and thin lines. Every size and place stays, because the camera is fitted around them.
 5. **Sound.** Pick: none. The guide suggests it, but you asked for graphics, and the game's design lists sound as not included.
-6. **Version number.** Pick: 0.5.0 with a changelog entry. Merging publishes the release and makes Modern the default for everyone.
+6. **Version number.** Pick: 0.6.0 with a changelog entry (0.5.0 went to the sliders). Merging publishes the release and makes Modern the default for everyone.
 7. **Bigger outcome (recommended off):** a slow replay of each winning hit from a camera close to the stone. It is what people would record and share. It takes a second camera path and a stored throw, roughly a feature of its own, and is better judged once Modern exists.
 
 ## Implementation plan
@@ -161,7 +163,7 @@ External decision shifts: 0
 
 ### What can't be undone
 
-Nothing of weight: a later version can make Old school the default again, and the cookie holds no personal data. The release v0.5.0 stays published, as every release does.
+Nothing of weight: a later version can make Old school the default again, and the cookie holds no personal data. The release v0.6.0 stays published, as every release does.
 
 ### What's still uncertain
 

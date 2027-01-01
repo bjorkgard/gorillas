@@ -25,6 +25,12 @@ The sky follows your computer's clock, through night, dawn, day and dusk.
 
 ![A daytime match: a stone flies past the shocked sun, above two gorillas and buildings with holes in them](docs/images/throw.png)
 
+## Graphics
+
+The game has two looks. New players see Modern, with a realistic sky, city and gorillas. The Graphics button on the start page switches to Old school, the original look, and back. The choice is saved in a cookie named `graphics`, the only thing the game stores on your computer. Both looks play the same, and two online players can each use their own.
+
+The pictures on this page show Old school.
+
 ## Ways to play
 
 - **Play the bot:** you against the computer.
@@ -96,7 +102,7 @@ npm --prefix relay run deploy
 
 ## Development
 
-The source is in `src/` (drawing in `src/render/`) and the relay in `relay/`; see the [design document](docs/designs/gorillas.md).
+The source is in `src/` (drawing in `src/render/`, with the Modern look in `src/render/modern/`) and the relay in `relay/`; see the [design document](docs/designs/gorillas.md) and the one for [the two looks](docs/designs/modern-graphics.md).
 
 Run the game's tests:
 
