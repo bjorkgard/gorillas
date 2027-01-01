@@ -1,4 +1,6 @@
-import { BackSide, BoxGeometry, Color, Group, MathUtils, Mesh, MeshBasicMaterial, MeshLambertMaterial } from 'three';
+import {
+  BackSide, BoxGeometry, Color, Group, MathUtils, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D,
+} from 'three';
 import type { Player } from '../sim.ts';
 
 export const FUR = new Color('#7d4a22');
@@ -43,51 +45,61 @@ function part(
   return mesh;
 }
 
+// What a gorilla is made of, in metres from its feet. Arms, on the left and on the right of the picture, turn around their
+// own place.
+export interface Figure {
+  readonly parts: readonly Object3D[];
+  readonly arms: readonly [Object3D, Object3D];
+}
+
+// Long enough to rest the knuckles on the roof.
+function createArm(side: number): Group {
+  const arm = new Group();
+  arm.position.set(side * 3.2, 7, 0);
+  arm.add(
+    part(fur, 1.6, 6, 2.6, 0, -5.3, -0.3, side),
+    part(shade, 1.6, 1.7, 2.6, 0, -7, 0, side),
+  );
+  return arm;
+}
+
+const createBoxes = (): Figure => ({
+  arms: [createArm(-1), createArm(1)],
+  parts: [
+    // Short legs, wide chest, heavy shoulders, and a low head without a neck.
+    part(shade, 1.6, 2.4, 2.6, -1, 0, -0.6),
+    part(shade, 1.6, 2.4, 2.6, 1, 0, -0.6),
+    part(fur, 3.6, 3.2, 3.6, 0, 2, -0.4, null), // the belly has arms at its sides
+    part(fur, 6.4, 2.6, 4, 0, 5, -0.2),
+    part(skin, 2.8, 2.4, 0.3, 0, 4.2, 0),
+    part(fur, 3, 2.8, 3, 0, 6.9, 0),
+    part(shade, 1.6, 0.6, 2, 0, 9.4, -0.5),
+    part(skin, 2.6, 1.3, 0.4, 0, 6.8, 0.3),
+    part(skin, 2.2, 0.9, 0.3, 0, 8, 0.2),
+    part(black, 0.6, 0.6, 0.2, -0.6, 8.1, 0.3),
+    part(black, 0.6, 0.6, 0.2, 0.6, 8.1, 0.3),
+    part(black, 1.3, 0.3, 0.2, 0, 7.2, 0.4),
+  ],
+});
+
 // 8 m wide and 10 m high with its feet at 0,0 and its front at z = 0, like the box that stones hit.
 export class Gorilla extends Group {
   raised = false;
   // Celebrates: dances, or with reduced motion stands with both arms raised.
   winning = false;
   readonly #body = new Group();
-  // The arm on the left of the picture and the one on the right.
-  readonly #arms: [Group, Group];
+  readonly #arms: Figure['arms'];
   readonly #throwing: 0 | 1;
   #danced = 0;
 
-  constructor(player: Player) {
+  constructor(player: Player, { parts, arms }: Figure = createBoxes()) {
     super();
     this.#throwing = player === 0 ? 1 : 0; // the arm nearest the opponent
-    this.#arms = [this.#createArm(-1), this.#createArm(1)];
-    this.#body.add(
-      // Short legs, wide chest, heavy shoulders, and a low head without a neck.
-      part(shade, 1.6, 2.4, 2.6, -1, 0, -0.6),
-      part(shade, 1.6, 2.4, 2.6, 1, 0, -0.6),
-      part(fur, 3.6, 3.2, 3.6, 0, 2, -0.4, null), // the belly has arms at its sides
-      part(fur, 6.4, 2.6, 4, 0, 5, -0.2),
-      part(skin, 2.8, 2.4, 0.3, 0, 4.2, 0),
-      part(fur, 3, 2.8, 3, 0, 6.9, 0),
-      part(shade, 1.6, 0.6, 2, 0, 9.4, -0.5),
-      part(skin, 2.6, 1.3, 0.4, 0, 6.8, 0.3),
-      part(skin, 2.2, 0.9, 0.3, 0, 8, 0.2),
-      part(black, 0.6, 0.6, 0.2, -0.6, 8.1, 0.3),
-      part(black, 0.6, 0.6, 0.2, 0.6, 8.1, 0.3),
-      part(black, 1.3, 0.3, 0.2, 0, 7.2, 0.4),
-      ...this.#arms,
-    );
+    this.#arms = arms;
+    this.#body.add(...parts, ...arms);
     for (const { position } of this.#body.children) position.z -= MIDDLE;
     this.#body.position.z = MIDDLE;
     this.add(this.#body);
-  }
-
-  // Long enough to rest the knuckles on the roof.
-  #createArm(side: number): Group {
-    const arm = new Group();
-    arm.position.set(side * 3.2, 7, 0);
-    arm.add(
-      part(fur, 1.6, 6, 2.6, 0, -5.3, -0.3, side),
-      part(shade, 1.6, 1.7, 2.6, 0, -7, 0, side),
-    );
-    return arm;
   }
 
   // Stands still with both arms down, at once.

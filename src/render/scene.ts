@@ -1,18 +1,16 @@
 import {
-  BackSide, BoxGeometry, type Color, DodecahedronGeometry, Group, MathUtils, Mesh,
-  MeshBasicMaterial, MeshLambertMaterial, type Object3D, PerspectiveCamera, Scene, Vector3, WebGLRenderer,
+  type Color, DodecahedronGeometry, Group, MathUtils, Mesh, MeshBasicMaterial, type Object3D, PerspectiveCamera, Points,
+  Scene, Texture, Vector3, WebGLRenderer,
 } from 'three';
 import type { Throw } from '../match.ts';
 import { type Flight, GORILLA_HEIGHT, GORILLA_WIDTH, HEIGHT, type Player, type Round, type Standing, STEP, step, type Stone, WIDTH } from '../sim.ts';
-import { City, DEPTH } from './city.ts';
-import { between, choose, Debris, GRAVITY, type Piece } from './debris.ts';
+import { between, choose, GRAVITY, type Piece } from './debris.ts';
 import { Fireworks, type Space } from './fireworks.ts';
-import { edge, FUR, Gorilla, SKIN } from './gorilla.ts';
-import { createLights } from './lights.ts';
-import { type Arc, Heavens, skyAt } from './sky.ts';
-import { LANDMARKS_HEIGHT, LANDMARKS_WIDTH, QUAY, Skyline, TOWERS_HEIGHT } from './skyline.ts';
+import { FUR, SKIN } from './gorilla.ts';
+import { type Arc, skyAt } from './sky.ts';
+import { LANDMARKS_HEIGHT, LANDMARKS_WIDTH, TOWERS_HEIGHT } from './skyline.ts';
+import type { CityPart, Parts, Style } from './style.ts';
 import { behind, type View } from './view.ts';
-import { Weather } from './weather.ts';
 
 // Pixels at the top of the window covered by #bar, and by #bar and #throw together (index.html).
 // 168 is the top of #throw (64) plus its height (100) plus 4 spare. The top of #marker (60) is BAR plus 4.
@@ -20,7 +18,7 @@ const BAR = 56;
 const PANELS = 168;
 // Pixels from the side to the end of #throw, and from left and top to the end of #menu.
 const THROW_END = 346;
-const MENU_END = { x: 384, y: 460 };
+const MENU_END = { x: 384, y: 520 };
 // Pixels that #victory takes from its side, at most.
 const VICTORY_END = 458;
 // Pixels at the bottom of the window covered by #version (index.html). Only street is there.
@@ -53,25 +51,17 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 // The play plane is z = 0, in metres, with 0,0 at the bottom left of the city.
 export class GameScene {
-  readonly #renderer = new WebGLRenderer({ antialias: true, alpha: true });
+  readonly #renderer: WebGLRenderer;
   readonly #scene = new Scene();
   readonly #camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 10, 5000);
   readonly #marker: HTMLElement;
-  readonly #gorillas = [new Gorilla(0), new Gorilla(1)] as const;
-  readonly #weather = new Weather();
-  readonly #debris = new Debris();
-  readonly #heavens = new Heavens();
-  readonly #skyline = new Skyline();
-  readonly #fireworks = new Fireworks();
-  // Pale with a dark rim, so that it can be seen against every sky, cloud and wall.
-  readonly #stone = new Mesh(new DodecahedronGeometry(1.5), new MeshLambertMaterial({ color: '#d9d2c5', flatShading: true }));
-  readonly #flash = new Mesh(new DodecahedronGeometry(1, 1), new MeshBasicMaterial());
-  readonly #street = new Mesh(new BoxGeometry(3000, 50, DEPTH + 12), new MeshLambertMaterial());
-  readonly #lights = createLights();
+  readonly #parts: Parts;
+  readonly #fireworks: Fireworks;
+  readonly #flash: Mesh<DodecahedronGeometry, MeshBasicMaterial>;
   // What only a match shows.
-  readonly #play = new Group();
+  readonly #play: Group;
   // None on the home page.
-  #city: City | null = null;
+  #city: CityPart | null = null;
   #winner: Player | null = null;
   #sinceVictory = 0;
   #minute = -1;
@@ -87,37 +77,74 @@ export class GameScene {
   #fittedSize = '';
   #last = 0;
 
-  constructor(marker: HTMLElement) {
+  constructor(marker: HTMLElement, style: Style) {
     this.#marker = marker;
+    this.#renderer = new WebGLRenderer(style.options);
+    try {
+      this.#parts = style.create(this.#renderer);
+    } catch (error) {
+      this.#endRenderer();
+      throw error;
+    }
+    // After the parts: with the same random numbers Old school then draws the same as before there were styles.
+    this.#fireworks = new Fireworks();
+    this.#flash = new Mesh(new DodecahedronGeometry(1, 1), new MeshBasicMaterial());
+    this.#play = new Group();
     document.body.prepend(this.#renderer.domElement);
-    this.#street.position.set(WIDTH / 2, -25, 6 - DEPTH / 2);
-    this.#stone.add(new Mesh(new DodecahedronGeometry(2), new MeshBasicMaterial({ color: '#1c1310', side: BackSide })));
-    this.#play.add(this.#street, ...this.#gorillas, this.#debris.mesh, this.#stone, this.#flash, this.#fireworks.mesh);
-    this.#scene.add(this.#lights.sky, this.#lights.sun, this.#heavens, this.#skyline, this.#weather, this.#play);
+    const { gorillas, weather, debris, heavens, skyline, stone, street, lights } = this.#parts;
+    this.#play.add(street, ...gorillas, debris.mesh, stone, this.#flash, this.#fireworks.mesh);
+    this.#scene.add(...lights, heavens, skyline, weather, this.#play);
     this.showHome();
     this.#renderer.setAnimationLoop((time) => this.#draw(time));
+  }
+
+  // Ends the scene for good and frees its memory. Geometries and materials that files share between scenes are freed
+  // too: the next scene loads them again.
+  dispose(): void {
+    this.#renderer.setAnimationLoop(null);
+    this.#clear();
+    this.#renderer.domElement.remove();
+    this.#scene.traverse((object) => {
+      if (object instanceof Mesh || object instanceof Points) {
+        object.geometry.dispose();
+        for (const material of [object.material].flat()) {
+          for (const value of Object.values(material)) if (value instanceof Texture) value.dispose();
+          material.dispose();
+        }
+      }
+      // Instanced meshes and lights.
+      if ('dispose' in object && typeof object.dispose === 'function') object.dispose();
+    });
+    this.#parts.dispose();
+    this.#endRenderer();
+  }
+
+  // Browsers allow only a few WebGL contexts at a time, and do not free them at once by themselves.
+  #endRenderer(): void {
+    this.#renderer.dispose();
+    this.#renderer.forceContextLoss();
   }
 
   // Shows a round as it is now and stops whatever was playing.
   show(round: Round): void {
     this.#clear();
-    this.#city = new City(round);
+    this.#city = this.#parts.createCity(round);
     this.#play.add(this.#city.mesh);
-    this.#play.visible = this.#weather.inCity = true;
-    this.#gorillas.forEach((gorilla, i) => {
+    this.#play.visible = this.#parts.weather.inCity = true;
+    this.#parts.gorillas.forEach((gorilla, i) => {
       gorilla.position.set(round.gorillas[i].x, round.gorillas[i].y, 0);
       gorilla.reset();
       gorilla.visible = true;
     });
-    this.#weather.flag.position.set(round.flag.x, round.flag.y, 0);
-    this.#weather.wind = round.wind;
+    this.#parts.weather.flag.position.set(round.flag.x, round.flag.y, 0);
+    this.#parts.weather.wind = round.wind;
   }
 
   // Shows the skyline behind the forms.
   showHome(): void {
     this.#clear();
-    this.#play.visible = this.#weather.inCity = false;
-    this.#weather.wind = HOME_WIND;
+    this.#play.visible = this.#parts.weather.inCity = false;
+    this.#parts.weather.wind = HOME_WIND;
   }
 
   // Comes closer to the winner, who dances under fireworks until something else is shown. May be called again.
@@ -125,7 +152,7 @@ export class GameScene {
     if (this.#winner !== null) return;
     this.#winner = winner;
     this.#sinceVictory = 0;
-    this.#gorillas[winner].winning = true;
+    this.#parts.gorillas[winner].winning = true;
     this.#fireworks.start(this.#victoryView(winner));
   }
 
@@ -134,11 +161,11 @@ export class GameScene {
     this.#playing = null;
     this.#winner = null;
     this.#fireworks.stop();
-    this.#debris.clear();
+    this.#parts.debris.clear();
     this.#city?.mesh.removeFromParent();
     this.#city?.dispose();
     this.#city = null;
-    this.#stone.visible = false;
+    this.#parts.stone.visible = false;
     this.#marker.hidden = true;
     this.#sinceImpact = Infinity;
     this.#minute = -1;
@@ -152,7 +179,7 @@ export class GameScene {
 
   *#throw(thrown: Throw, onImpact: () => void, onEnd: () => void): Generator<void, void, number> {
     const { player, wind, flight } = thrown;
-    const thrower = this.#gorillas[player];
+    const thrower = this.#parts.gorillas[player];
     thrower.raised = true;
     // One clock for all phases: what a long frame overshoots counts for the next one.
     let time = 0;
@@ -160,12 +187,12 @@ export class GameScene {
     time -= WIND_UP;
 
     const stone = { ...thrown.stone };
-    this.#stone.visible = true;
+    this.#parts.stone.visible = true;
     for (let steps = 0; ;) {
       for (; steps < Math.min(flight.steps, Math.floor((time * PACE) / STEP)); steps++) step(stone, wind);
       if (time > WIND_UP) thrower.raised = false;
-      this.#stone.position.set(stone.x, stone.y, 0);
-      this.#stone.rotation.set(time * 5, 0, time * -9 * Math.sign(stone.vx));
+      this.#parts.stone.position.set(stone.x, stone.y, 0);
+      this.#parts.stone.rotation.set(time * 5, 0, time * -9 * Math.sign(stone.vx));
       this.#mark(stone);
       if (steps === flight.steps) break;
       time += yield;
@@ -173,14 +200,15 @@ export class GameScene {
     time -= (flight.steps * STEP) / PACE;
     time += yield; // one frame with the stone exactly where it lands
 
-    this.#stone.visible = false;
+    this.#parts.stone.visible = false;
     this.#marker.hidden = true;
     thrower.raised = false;
     this.#impact(thrown);
     onImpact();
 
+    const { gorillas, weather } = this.#parts;
     const standing: [Object3D, Standing][] =
-      [[this.#gorillas[0], thrown.gorillas[0]], [this.#gorillas[1], thrown.gorillas[1]], [this.#weather.flag, thrown.flag]];
+      [[gorillas[0], thrown.gorillas[0]], [gorillas[1], thrown.gorillas[1]], [weather.flag, thrown.flag]];
     const from = standing.map(([{ position }]) => position.y);
     const pause = thrown.point === null ? PAUSE_AFTER_MISS : PAUSE_AFTER_HIT;
     for (let falling = true; falling || time < pause;) {
@@ -198,10 +226,10 @@ export class GameScene {
     this.#flash.position.set(flight.x, flight.y, 0);
     if (typeof flight.hit === 'number') {
       this.#flashSize = 11;
-      const gorilla = this.#gorillas[flight.hit];
+      const gorilla = this.#parts.gorillas[flight.hit];
       gorilla.visible = false;
       const { x, y } = gorilla.position;
-      this.#debris.add(Array.from({ length: 160 }, () => {
+      this.#parts.debris.add(Array.from({ length: 160 }, () => {
         const position = new Vector3(
           x + between(-0.5, 0.5) * GORILLA_WIDTH, y + between(0, 1) * GORILLA_HEIGHT, between(-4, 0));
         return thrownFrom(flight, position, Math.random() < 0.3 ? SKIN : FUR, between(0.8, 1.8));
@@ -213,7 +241,7 @@ export class GameScene {
     // Fewer pieces than cells: make them larger instead.
     const chosen = choose(all.map((cell, i) => ({ cell, falls: i >= blasted.length })));
     const size = MathUtils.clamp(Math.sqrt(all.length / chosen.length), 1, 2);
-    this.#debris.add(chosen.map(({ cell, falls }) => {
+    this.#parts.debris.add(chosen.map(({ cell, falls }) => {
       const position = new Vector3((cell % WIDTH) + 0.5, Math.floor(cell / WIDTH) + 0.5, between(-6, -0.5));
       const color = this.#city!.colorOf(cell);
       return falls ? { position, velocity: new Vector3(), color, size } : thrownFrom(flight, position, color, size);
@@ -238,6 +266,7 @@ export class GameScene {
     this.#fittedSize = now;
     this.#renderer.setPixelRatio(Math.min(ratio, 2));
     this.#renderer.setSize(width, height);
+    this.#parts.resize(width, height);
     // The whole width fits, and the highest possible gorilla stays clear of the panels if the window is high enough.
     // The street is never lower than #version, which would hide a gorilla that has fallen to the ground.
     const free = height - Math.min(PANELS, height / 2);
@@ -272,8 +301,8 @@ export class GameScene {
     const high = isRoomy ? Math.min(under, low + 90) : this.#view.top - 2 - radius;
     const left = Math.min(this.#across(side) + radius, WIDTH / 2);
     this.#arc = { left, right: WIDTH - left, low, high, radius };
-    behind(this.#skyline, this.#view, WIDTH * 0.53, FAR_BASE, FAR_Z);
-    this.#skyline.scale.multiplyScalar(FAR_SCALE);
+    behind(this.#parts.skyline, this.#view, WIDTH * 0.53, FAR_BASE, FAR_Z);
+    this.#parts.skyline.scale.multiplyScalar(FAR_SCALE);
   }
 
   // The landmarks stand as large as possible, beside the menu or below it.
@@ -294,8 +323,8 @@ export class GameScene {
       high: this.#up(isBelow ? MENU_END.y : 16) - radius,
       radius,
     };
-    behind(this.#skyline, this.#view, this.#across(middle), this.#up(height - water), 0);
-    this.#skyline.scale.setScalar(scale / this.#pixelsPerMetre);
+    behind(this.#parts.skyline, this.#view, this.#across(middle), this.#up(height - water), 0);
+    this.#parts.skyline.scale.setScalar(scale / this.#pixelsPerMetre);
   }
 
   // Once a minute, and at once when a hidden tab is drawn again or something else is shown.
@@ -307,16 +336,10 @@ export class GameScene {
     this.#sky = skyAt(minute);
     if (this.#city === null) this.#composeHome();
     else this.#composeMatch();
-    const { top, middle, horizon, light, walls } = this.#sky.colors;
-    const [from, by, to] = [top, middle, horizon].map((color) => `#${color.getHexString()}`);
-    document.body.style.background = `linear-gradient(${from}, ${by} 38%, ${to} 70%)`;
-    this.#lights.sun.color.copy(light);
-    this.#street.material.color.copy(QUAY).multiply(walls);
-    edge.opacity = this.#sky.edge;
-    edge.visible = this.#sky.edge > 0;
-    this.#weather.paint(this.#sky);
-    this.#weather.avoid = this.#heavens.place(this.#sky, this.#view, this.#arc);
-    this.#skyline.paint(this.#sky, this.#city !== null);
+    this.#parts.paint(this.#sky);
+    this.#parts.weather.paint(this.#sky);
+    this.#parts.weather.avoid = this.#parts.heavens.place(this.#sky, this.#view, this.#arc);
+    this.#parts.skyline.paint(this.#sky, this.#city !== null);
     this.#city?.paint(this.#sky);
   }
 
@@ -324,7 +347,7 @@ export class GameScene {
   // reduced motion the camera stays where it is.
   #victoryView(winner: Player): Space & { bottom: number; scale: number } {
     const { innerWidth: width, innerHeight: height } = window;
-    const feet = this.#gorillas[winner].position;
+    const feet = this.#parts.gorillas[winner].position;
     const free = width - Math.min(VICTORY_END, width / 2);
     let scale = this.#pixelsPerMetre;
     let edge = this.#across(winner === 0 ? 0 : width); // the side of the window without the panel
@@ -364,14 +387,14 @@ export class GameScene {
     this.#sinceVictory += seconds;
     this.#playing?.next(seconds);
     this.#updateSky();
-    this.#weather.update(seconds, this.#view, reducedMotion.matches);
-    if (this.#city === null) this.#skyline.update(seconds, reducedMotion.matches);
+    this.#parts.weather.update(seconds, this.#view, reducedMotion.matches);
+    if (this.#city === null) this.#parts.skyline.update(seconds, reducedMotion.matches);
     else {
-      for (const gorilla of this.#gorillas) gorilla.update(seconds, reducedMotion.matches);
-      this.#debris.update(seconds, PACE, this.#city.solid);
+      for (const gorilla of this.#parts.gorillas) gorilla.update(seconds, reducedMotion.matches);
+      this.#parts.debris.update(seconds, PACE, this.#city.solid);
     }
     if (this.#winner !== null) this.#fireworks.update(seconds, this.#victoryView(this.#winner), reducedMotion.matches);
-    this.#heavens.watch(this.#stone.visible ? this.#stone.position : null, this.#arc.radius);
+    this.#parts.heavens.watch(this.#parts.stone.visible ? this.#parts.stone.position : null, this.#arc.radius);
 
     const flash = this.#sinceImpact / FLASH;
     this.#flash.visible = flash < 1;
@@ -379,7 +402,7 @@ export class GameScene {
     this.#flash.material.color.set(flash < 0.35 ? '#ffffff' : flash < 0.7 ? '#ffd84a' : '#ff8a2a');
 
     this.#placeCamera();
-    this.#renderer.render(this.#scene, this.#camera);
+    this.#parts.render(this.#scene, this.#camera);
   }
 }
 

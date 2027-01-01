@@ -1,5 +1,6 @@
 // Forms and text on the page. Knows nothing about drawing.
 
+import type { Graphics } from './graphics.ts';
 import { readAngle, readName, readNameAgainstBot, readNames, readVelocity } from './input.ts';
 import type { Match, Throw } from './match.ts';
 import { hasRelay, inviteLink, readCode } from './net.ts';
@@ -18,6 +19,7 @@ interface Actions {
   exit(): void;
   again(): void;
   home(): void;
+  switchGraphics(): void;
 }
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -91,6 +93,11 @@ export function connect(actions: Actions): void {
   get('play-online').addEventListener('click', showOnline);
   get('tournament').addEventListener('click', showPlayersSetup);
   get('how-to-play').addEventListener('click', () => help.showModal());
+  get('graphics').addEventListener('click', actions.switchGraphics);
+  // A held Enter key would switch many times a second.
+  get('graphics').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && event.repeat) event.preventDefault();
+  });
   get('help-close').addEventListener('click', () => help.close());
   get('setup').addEventListener('submit', (event) => {
     event.preventDefault();
@@ -174,6 +181,11 @@ export function connect(actions: Actions): void {
 export function showHome(): void {
   show('menu');
   get('bot').focus();
+}
+
+export function showGraphics(graphics: Graphics): void {
+  document.body.dataset.graphics = graphics;
+  get('graphics').textContent = `Graphics: ${graphics === 'modern' ? 'Modern' : 'Old school'}`;
 }
 
 function showSetup(bot: boolean): void {

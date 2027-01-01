@@ -65,11 +65,12 @@ export class Skyline extends Group {
     // More of them far away, where they look smaller.
     { x: this.#between(-HALF_WIDTH, HALF_WIDTH) / 2, z: 12 + 190 * this.#next() ** 1.6, width: this.#between(5, 16), turn: this.#next() }
   ));
-  readonly #gorilla = new Gorilla(0);
+  readonly #gorilla: Gorilla;
   #time = 0;
 
-  constructor() {
+  constructor(gorilla = new Gorilla(0)) {
     super();
+    this.#gorilla = gorilla;
     for (const row of ROWS) this.#addRow(row);
     this.#addWorldTrade(-78);
     this.#addEmpireState(0);
