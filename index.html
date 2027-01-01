@@ -60,11 +60,12 @@
       /* Dark all around the letters, so that they are readable against every sky. */
       #menu .rim { fill: #0b1a4a; stroke: #0b1a4a; stroke-width: 2; }
       #menu button { height: 48px; }
-      /* Scrolls in low windows. The 7px around the buttons keep their focus outline from being cut off. */
-      @media (max-height: 440px) {
-        #menu { top: 0; bottom: 0; left: 57px; width: auto; grid-template-columns: 320px; align-content: start; padding: 48px 7px 7px; overflow-y: auto; scroll-padding: 7px; }
+      /* Scrolls in low windows. The 7px around the buttons keep their focus outline from being cut off, and the 22px more at the bottom keep the last button above #version. */
+      @media (max-height: 448px) {
+        #menu { top: 0; bottom: 0; left: 57px; width: auto; grid-template-columns: 320px; align-content: start; padding: 48px 7px 29px; overflow-y: auto; scroll-padding: 7px 7px 29px; }
       }
-      #version { position: fixed; right: 0; bottom: 0; padding: 2px 6px; background: #0b1a4a; font-size: 14px; }
+      /* One line of text in every window, because scene.ts keeps room for one. */
+      #version { position: fixed; right: 0; bottom: 0; padding: 2px 6px; background: #0b1a4a; font-size: min(14px, (100vw - 12px) / 27); white-space: nowrap; }
       #setup, #players-setup, #online, #waiting { left: 64px; transform: translateY(-50%); max-width: calc(100vw - 96px); }
       #winner, #rematch, #ended-text { overflow-wrap: anywhere; }
 
@@ -153,7 +154,7 @@
       <button id="how-to-play">How to play</button>
     </div>
     <!-- Outside every screen, so that it always shows, and before the panels, so that they cover it in low windows. -->
-    <p id="version">Version %VERSION%</p>
+    <p id="version">Version %VERSION% · Created by natcraft.studio</p>
 
     <form id="setup" class="panel" novalidate hidden>
       <h1>Gorillas</h1>

@@ -2,6 +2,12 @@
 
 Notable changes to the game, newest first. The current version number is in `VERSION`. It is separate from `VERSION` in `src/net.ts`, which only tells whether two online players can play each other.
 
+## 0.4.1 - 2027-01-01
+
+### Changed
+
+- The line in the lower right corner also says who created the game.
+
 ## 0.4.0 - 2027-01-01
 
 ### Changed

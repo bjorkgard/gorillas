@@ -234,7 +234,7 @@ test('the relay serves the game', async () => {
   assert.match(res.headers.get('content-type'), /text\/html/);
   const page = await res.text();
   assert.match(page, /<title>Gorillas<\/title>/);
-  assert.ok(page.includes(`Version ${readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim()}<`));
+  assert.ok(page.includes(`Version ${readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim()} · Created by natcraft.studio<`));
   // An invite link.
   const invite = await fetch(`http://127.0.0.1:${port}/?join=ABC29`);
   assert.equal(invite.status, 200);
