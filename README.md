@@ -30,7 +30,7 @@ The sky follows your computer's clock, through night, dawn, day and dusk.
 
 - **Play the bot:** you against the computer.
 - **Two players, one computer:** take turns at the same keyboard.
-- **Play online:** one player creates a game and sends the other a link or the five-character code. Opening the link joins at once as "Guest"; with the code, they join under their own name.
+- **Play online:** one player creates a game and sends the other a link or the five-character code. Opening the link shows the join page with the code filled in; they type a name and join.
 - **Tournament:** 3 to 12 players on one computer. Everyone plays everyone once, and a tie for first place is settled with more matches.
 
 ![A gorilla dancing on a rooftop under fireworks, beside the result Kong 3, Mighty Joe 1](docs/images/victory.png)

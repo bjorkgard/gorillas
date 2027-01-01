@@ -1,6 +1,6 @@
 import { botThrow, playableRound } from './bot.ts';
 import { type Match, nextRound, otherPlayer, rematch, startMatch, takeThrow } from './match.ts';
-import { hasRelay, Link } from './net.ts';
+import { Link } from './net.ts';
 import { Online } from './online.ts';
 import { GameScene } from './render/scene.ts';
 import { launch, type Player } from './sim.ts';
@@ -218,6 +218,5 @@ const invited = address.searchParams.get('join');
 if (invited !== null) {
   address.searchParams.delete('join');
   history.replaceState(null, '', address);
-  const code = ui.showInvite(invited);
-  if (code !== null && hasRelay) connect('Guest', undefined, code);
+  ui.showInvite(invited);
 }

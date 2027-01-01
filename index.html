@@ -99,6 +99,7 @@
       /* The button at the bottom, so that both are on one line. */
       #online-forms form { display: grid; gap: 12px; grid-template-rows: auto 1fr auto; }
       #online-forms .field { align-content: start; }
+      #create[hidden] + #join { grid-column: 1 / 3; }
       #code { text-transform: uppercase; }
       #room { font-size: 56px; font-weight: bold; letter-spacing: 8px; color: #ffd84a; user-select: all; }
       /* On the side away from the winner: VICTORY_END in src/render/scene.ts is its width plus the largest margin. */
@@ -262,7 +263,7 @@
     <div id="waiting" class="panel" role="group" aria-labelledby="waiting-title room" hidden>
       <h2 id="waiting-title">Waiting for the other player</h2>
       <div id="invite" class="field">
-        <label for="invite-link">Send them this link. The game connects when they open it.</label>
+        <label for="invite-link">Send them this link. They open it, type a name and join.</label>
         <input id="invite-link" readonly />
       </div>
       <p id="or-code">Or they enter this code under "Play online".</p>
