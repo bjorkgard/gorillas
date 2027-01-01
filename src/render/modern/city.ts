@@ -6,6 +6,7 @@ import { type Building, HEIGHT, random, type Round, WIDTH } from '../../sim.ts';
 import { DEPTH } from '../city.ts';
 import type { Sky } from '../sky.ts';
 import { ATTRIBUTES, HELPERS, LOTS, PAINT, TOP, VARYINGS, VERTEX } from './facade.ts';
+import { type Matter, MatterColor } from './rubble.ts';
 import { lightAt } from './sky.ts';
 import { createSurface, type WallPhotos } from './surface.ts';
 
@@ -14,15 +15,15 @@ const ACROSS = 24; // z of the houses on the other side of the street
 const OPPOSITE = 22;
 
 // Sizes in metres. bay and storey are stretched a little, so that they fill the building. trim is stone and cornices, for
-// glass the glass. facade.ts knows the kinds by their place in this list.
+// glass the glass. matter is what the walls are made of. facade.ts knows the kinds by their place in this list.
 const KINDS = [
-  { name: 'brick', bay: 3.3, storey: 3.5, ground: 5, margin: 1.6, pane: [1.4, 2, 0.9], walls: ['#7d4a3a', '#6d4536', '#84563f'], trims: ['#a89c86', '#968c7c'] },
-  { name: 'piers', bay: 3, storey: 3.9, ground: 6.5, margin: 2.2, pane: [1.6, 2.5, 0.9], walls: ['#b0a48d', '#a39a8a'], trims: ['#b5a88f', '#a79d8b'] },
-  { name: 'ribbon', bay: 6.2, storey: 3.8, ground: 6, margin: 0.8, pane: [6, 1.9, 1.1], walls: ['#8f8a80', '#9c958a'], trims: ['#8a867d', '#77746d'] },
-  { name: 'glass', bay: 1.6, storey: 4, ground: 6.5, margin: 0.3, pane: [1.5, 2.9, 0.95], walls: ['#5a6366', '#4c5558'], trims: ['#717c7f', '#7b827e'] },
-  { name: 'loft', bay: 4.4, storey: 4.3, ground: 5.5, margin: 1.8, pane: [3.2, 2.8, 0.9], walls: ['#a08660', '#8d7354', '#94806a'], trims: ['#8b7c66', '#a3967f'] },
-  { name: 'plain', bay: 4, storey: 3.1, ground: 4.8, margin: 1.2, pane: [2.3, 1.6, 0.9], walls: ['#a9a59a', '#8d9192', '#b0a692'], trims: ['#8e8a80', '#9c978b'] },
-];
+  { name: 'brick', matter: 'brick', bay: 3.3, storey: 3.5, ground: 5, margin: 1.6, pane: [1.4, 2, 0.9], walls: ['#7d4a3a', '#6d4536', '#84563f'], trims: ['#a89c86', '#968c7c'] },
+  { name: 'piers', matter: 'plaster', bay: 3, storey: 3.9, ground: 6.5, margin: 2.2, pane: [1.6, 2.5, 0.9], walls: ['#b0a48d', '#a39a8a'], trims: ['#b5a88f', '#a79d8b'] },
+  { name: 'ribbon', matter: 'concrete', bay: 6.2, storey: 3.8, ground: 6, margin: 0.8, pane: [6, 1.9, 1.1], walls: ['#8f8a80', '#9c958a'], trims: ['#8a867d', '#77746d'] },
+  { name: 'glass', matter: 'glass', bay: 1.6, storey: 4, ground: 6.5, margin: 0.3, pane: [1.5, 2.9, 0.95], walls: ['#5a6366', '#4c5558'], trims: ['#717c7f', '#7b827e'] },
+  { name: 'loft', matter: 'brick', bay: 4.4, storey: 4.3, ground: 5.5, margin: 1.8, pane: [3.2, 2.8, 0.9], walls: ['#a08660', '#8d7354', '#94806a'], trims: ['#8b7c66', '#a3967f'] },
+  { name: 'plain', matter: 'plaster', bay: 4, storey: 3.1, ground: 4.8, margin: 1.2, pane: [2.3, 1.6, 0.9], walls: ['#a9a59a', '#8d9192', '#b0a692'], trims: ['#8e8a80', '#9c978b'] },
+] satisfies (Record<string, unknown> & { matter: Matter })[];
 // Neighbours that differ as much as possible.
 const ORDER = [0, 3, 1, 4, 2, 5];
 const WINDOW = '#56636a';
@@ -143,11 +144,11 @@ export class City {
   }
 
   // For a piece that flies off: glass, the wall of its building, or what was behind it.
-  colorOf(cell: number): Color {
+  colorOf(cell: number): MatterColor {
     const [x, y] = [cell % WIDTH, Math.floor(cell / WIDTH)];
     const lot = this.#lots.findLast((lot) => lot.x <= x)!;
-    if (isWindow(lot, x + 0.5 - lot.x, y + 0.5)) return new Color(WINDOW);
-    return (x * 7 + y * 5) % 3 === 0 ? new Color(RUBBLE) : lot.wall.clone();
+    if (isWindow(lot, x + 0.5 - lot.x, y + 0.5)) return new MatterColor(WINDOW, 'glass');
+    return (x * 7 + y * 5) % 3 === 0 ? new MatterColor(RUBBLE, 'concrete') : new MatterColor(lot.wall, KINDS[lot.kind].matter);
   }
 
   remove(cells: number[]): void {
