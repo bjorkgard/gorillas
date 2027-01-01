@@ -170,9 +170,9 @@ Sound, saved games, difficulty levels, chat, spectators, online tournaments, rec
 
 ## Distribution Plan
 
-Merging a pull request into `main` tests, builds and deploys the game and the relay through `.github/workflows/deploy.yml`. The same workflow can be started by hand with the "Run workflow" button or `gh workflow run deploy.yml --ref main`. The resulting single file can also be put on any static web host or sent to someone. The relay also serves the game file, which gives players one address for everything.
+Merging a pull request into `main` tests, builds and deploys the game and the relay through `.github/workflows/deploy.yml`. The same workflow can be started by hand with the "Run workflow" button or `gh workflow run deploy.yml --ref main`. After a successful deploy it also creates a GitHub release if the number in the file `VERSION` has none yet: raise it and write the text under the same number in `CHANGELOG.md`, and the release follows. The resulting single file can also be put on any static web host or sent to someone. The relay also serves the game file, which gives players one address for everything.
 
-`npm run deploy` in `relay/`, which builds the game first, still works from the owner's computer and reads the relay's address from `.env` (`VITE_RELAY`). The address is also written in the workflow, so a change of address must be made in both places. Without the address, everything except online play works. Raise `VERSION` in `src/net.ts` whenever messages or game rules change.
+`npm run deploy` in `relay/`, which builds the game first, still works from the owner's computer and reads the relay's address from `.env` (`VITE_RELAY`). The address is also written in the workflow, so a change of address must be made in both places. Without the address, everything except online play works. Raise `VERSION` in `src/net.ts` whenever messages or game rules change. `npm run deploy` creates no release; "Run workflow" on `main` deploys by hand with one.
 
 ## Steps
 
