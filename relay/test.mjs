@@ -1,7 +1,7 @@
 // Starts `wrangler dev` on a free local port and drives the relay with Node's own WebSocket.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { request } from 'node:http';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -232,7 +232,9 @@ test('the relay serves the game', async () => {
   const res = await fetch(`http://127.0.0.1:${port}/`);
   assert.equal(res.status, 200);
   assert.match(res.headers.get('content-type'), /text\/html/);
-  assert.match(await res.text(), /<title>Gorillas<\/title>/);
+  const page = await res.text();
+  assert.match(page, /<title>Gorillas<\/title>/);
+  assert.ok(page.includes(`Version ${readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim()}<`));
 });
 
 test('a shared link has a picture', async () => {

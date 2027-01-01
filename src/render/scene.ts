@@ -20,7 +20,7 @@ const BAR = 56;
 const PANELS = 168;
 // Pixels from the side to the end of #throw, and from left and top to the end of #menu.
 const THROW_END = 346;
-const MENU_END = { x: 384, y: 400 };
+const MENU_END = { x: 384, y: 460 };
 // Pixels that #victory takes from its side, at most.
 const VICTORY_END = 458;
 // Metres around the city that always stay visible.

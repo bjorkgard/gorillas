@@ -2,6 +2,13 @@
 
 Notable changes to the game, newest first. The current version number is in `VERSION`. It is separate from `VERSION` in `src/net.ts`, which only tells whether two online players can play each other.
 
+## 0.2.0 - 2027-01-01
+
+### Added
+
+- A "How to play" button on the start page that opens the rules.
+- The version number in the lower right corner of the start page.
+
 ## 0.1.0 - 2027-01-01
 
 First version.
