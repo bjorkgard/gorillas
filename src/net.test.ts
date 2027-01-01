@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, mock, test } from 'node:test';
 import { playableRound } from './bot.ts';
 import { type Match, startMatch, takeThrow } from './match.ts';
-import { checksum, Link, type Message, readCode, readMessage, stateOf, VERSION, writeMessage } from './net.ts';
+import { checksum, inviteLink, Link, type Message, readCode, readMessage, stateOf, VERSION, writeMessage } from './net.ts';
 import { launch, type Player } from './sim.ts';
 
 // --- Messages
@@ -182,6 +182,14 @@ test('code: lower case and spaces around it are accepted, anything else is refus
   }
 });
 
+test('invite link: the relay address as a web address, with a code that is read back', () => {
+  for (const [relay, page] of [['wss://relay.example', 'https://relay.example'], ['ws://localhost:8787', 'http://localhost:8787']]) {
+    const link = inviteLink('ABC29', relay);
+    assert.equal(link, `${page}/?join=ABC29`);
+    assert.deepEqual(readCode(new URL(link).searchParams.get('join')!), { code: 'ABC29' });
+  }
+});
+
 // --- The connection, with a stand-in for WebSocket and a clock that only the test moves
 
 class FakeSocket {
@@ -342,7 +350,9 @@ test('link: the host hears at once that a silent guest has cost the code, and ca
   pass(14);
   assert.deepEqual(take(), []);
   pass(1);
-  assert.match(take().join(), /^waiting  .*did not answer/); // no code until the relay has let us in
+  const gone = take();
+  assert.equal(gone.length, 1);
+  assert.match(gone[0], /^waiting  .*did not answer/); // no code until the relay has let us in
   last().readyState = 0;
   link.send('{"type":"bye"}');
   assert.deepEqual(last().sent, []);
@@ -397,10 +407,13 @@ test('link: without the relay for 15 s the host gets a new code, and then gives 
   assert.ok(FakeSocket.all.every((socket) => socket.code === code));
   pass(1);
   assert.notEqual(last().code, code);
+  // A short break keeps the code. Once it is given up it leaves the screen, before the relay has accepted another.
+  assert.deepEqual(take(), [`waiting ${code} The connection was lost. Trying again…`, 'waiting  The connection was lost. Making a new code…']);
   last().accept();
   assert.match(take().at(-1)!, new RegExp(`waiting ${last().code} .*new code`));
   for (let i = 0; i < 60 && !log.at(-1)?.startsWith('failed'); i++) { fail(); pass(1); }
   assert.match(log.at(-1)!, /^failed false /);
+  assert.equal(log.filter((line) => line.startsWith('waiting  ')).length, 1);
 });
 
 test('link: if the relay still holds the old connection the host gets a new code', () => {
@@ -408,7 +421,9 @@ test('link: if the relay still holds the old connection the host gets a new code
   const { code } = last();
   pass(10);
   last().onclose({ code: 1006 });
+  take();
   last().refuse(4001);
+  assert.deepEqual(take(), ['waiting  The connection was lost. Making a new code…']);
   pass(5);
   last().accept();
   assert.notEqual(last().code, code);

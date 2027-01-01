@@ -30,7 +30,7 @@ The sky follows your computer's clock, through night, dawn, day and dusk.
 
 - **Play the bot:** you against the computer.
 - **Two players, one computer:** take turns at the same keyboard.
-- **Play online:** one player creates a game and sends the five-character code to the other, who joins with it.
+- **Play online:** one player creates a game and sends the other a link or the five-character code. Opening the link joins at once as "Guest"; with the code, they join under their own name.
 - **Tournament:** 3 to 12 players on one computer. Everyone plays everyone once, and a tie for first place is settled with more matches.
 
 ![A gorilla dancing on a rooftop under fireworks, beside the result Kong 3, Mighty Joe 1](docs/images/victory.png)
@@ -63,7 +63,7 @@ The result is `dist/index.html`, a single file that you can open straight from d
 
 Online play needs a relay: a small server that passes messages between the two players. It runs on Cloudflare, so you need a Cloudflare account. Without a relay address the game says that online play is unavailable. All other modes work without a network.
 
-If you run your own copy, change the addresses in the `og:` tags in `index.html` and in `relay/test.mjs`, so that shared links show and open your game.
+If you run your own copy, change the addresses in the `og:` tags in `index.html` and in `relay/test.mjs`, so that shared links show your game's picture.
 
 All commands below start in the main folder. Install the relay's dependencies:
 

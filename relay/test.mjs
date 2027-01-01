@@ -235,6 +235,10 @@ test('the relay serves the game', async () => {
   const page = await res.text();
   assert.match(page, /<title>Gorillas<\/title>/);
   assert.ok(page.includes(`Version ${readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim()}<`));
+  // An invite link.
+  const invite = await fetch(`http://127.0.0.1:${port}/?join=ABC29`);
+  assert.equal(invite.status, 200);
+  assert.equal(await invite.text(), page);
   // Outside #menu, which is hidden on every other page.
   assert.match(page, /<\/div>\s*(<!--.*?-->\s*)?<p id="version">/);
 });
@@ -243,7 +247,8 @@ test('a shared link has a picture', async () => {
   const base = `http://127.0.0.1:${port}`;
   const html = await (await fetch(`${base}/`)).text();
   const meta = (key) => html.match(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`))?.[1];
-  assert.equal(meta('og:url'), 'https://gorillas-relay.bjorkgard.workers.dev/');
+  // No og:url: it would send an invite link to the home page, without its code.
+  assert.equal(meta('og:url'), undefined);
   assert.equal(meta('og:image'), 'https://gorillas-relay.bjorkgard.workers.dev/og.png');
   assert.equal(meta('og:title'), 'Gorillas');
   assert.ok(meta('description'), 'no description');

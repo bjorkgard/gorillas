@@ -1,6 +1,6 @@
 import { botThrow, playableRound } from './bot.ts';
 import { type Match, nextRound, otherPlayer, rematch, startMatch, takeThrow } from './match.ts';
-import { Link } from './net.ts';
+import { hasRelay, Link } from './net.ts';
 import { Online } from './online.ts';
 import { GameScene } from './render/scene.ts';
 import { launch, type Player } from './sim.ts';
@@ -211,3 +211,13 @@ ui.connect({
   home: goHome,
 });
 ui.showHome();
+
+// An invite link. Its code leaves the address, so that a reload does not try an old game again.
+const address = new URL(location.href);
+const invited = address.searchParams.get('join');
+if (invited !== null) {
+  address.searchParams.delete('join');
+  history.replaceState(null, '', address);
+  const code = ui.showInvite(invited);
+  if (code !== null && hasRelay) connect('Guest', undefined, code);
+}

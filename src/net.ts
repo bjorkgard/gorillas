@@ -137,6 +137,9 @@ export function readMessage(text: string, from: Player): Message | { type: 'othe
 const RELAY: string = import.meta.env?.VITE_RELAY ?? '';
 export const hasRelay = /^wss?:\/\/[^/\s]+$/.test(RELAY);
 
+// The relay also serves the game, at the same address.
+export const inviteLink = (code: string, relay = RELAY) => `${relay.replace(/^ws/, 'http')}/?join=${code}`;
+
 // Without characters that look alike. The relay accepts no others.
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(5)), (n) => ALPHABET[n % ALPHABET.length]).join('');
@@ -221,10 +224,8 @@ export class Link {
     if (this.#phase === 'connecting' && expired && now - this.#tried >= RETRY) this.#attemptFailed(this.#shown);
     else if (this.#phase === 'joined' && expired) {
       if (!this.#isHost) return this.#fail('The other player does not answer. Ask for a new code and try again.');
-      this.#renew();
+      this.#renew('The player who joined did not answer. Making a new code…');
       this.#note = 'The player who joined did not answer, so this is a new code. Send it to the other player.';
-      // Nothing to show until the relay has let us in with the new code.
-      this.#events.waiting('', 'The player who joined did not answer. Making a new code…');
       this.#retry();
     } else if (this.#phase === 'retrying') this.#retry();
     else if (this.#phase === 'waiting' && now - this.#pinged >= PING) {
@@ -321,13 +322,15 @@ export class Link {
     this.#retry();
   }
 
-  #renew(): void {
+  #renew(notice = 'The connection was lost. Making a new code…'): void {
     this.#code = newCode();
     // Not a fresh start of the time limit if nobody knew the old code, or a relay that always refuses is tried for ever.
     if (this.#fresh) return;
     this.#fresh = true;
     this.#since = performance.now();
     this.#note = 'The connection was lost, so this is a new code. Send it to the other player.';
+    // The old code must not stay on screen. Nothing to show until the relay has let us in with the new one.
+    this.#events.waiting('', notice);
   }
 
   #retry(): void {

@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Gorillas</title>
     <meta name="description" content="Two gorillas stand on New York rooftops and take turns throwing exploding stones. Play the bot, a friend or a whole tournament in your browser." />
-    <!-- What a shared link shows. Needs full addresses. Apps remember a picture by its address: give a new picture a new name. -->
+    <!-- What a shared link shows. Needs full addresses. Apps remember a picture by its address: give a new picture a new name.
+         No og:url: an app that follows it would drop the code from an invite link. -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://gorillas-relay.bjorkgard.workers.dev/" />
     <meta property="og:title" content="Gorillas" />
     <meta property="og:description" content="Two gorillas stand on New York rooftops and take turns throwing exploding stones. Play the bot, a friend or a whole tournament in your browser." />
     <meta property="og:image" content="https://gorillas-relay.bjorkgard.workers.dev/og.png" />
@@ -92,7 +92,7 @@
       #next { flex: 1; }
       #standings .row button { flex: none; padding: 0 20px; }
 
-      #online { width: 640px; }
+      #online, #waiting { width: 640px; }
       #online h2 { font-size: 20px; }
       #online-forms { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; }
       #online-forms > .field, #online-forms > p { grid-column: 1 / 3; }
@@ -261,12 +261,20 @@
 
     <div id="waiting" class="panel" role="group" aria-labelledby="waiting-title room" hidden>
       <h2 id="waiting-title">Waiting for the other player</h2>
-      <p>Send them this code. They enter it under "Play online".</p>
+      <div id="invite" class="field">
+        <label for="invite-link">Send them this link. The game connects when they open it.</label>
+        <input id="invite-link" readonly />
+      </div>
+      <p id="or-code">Or they enter this code under "Play online".</p>
       <div role="status">
         <p id="room"></p>
         <p id="waiting-note"></p>
       </div>
-      <button id="cancel">Cancel</button>
+      <p id="copied" role="status"></p>
+      <div class="row">
+        <button id="copy" class="main">Copy link</button>
+        <button id="cancel">Cancel</button>
+      </div>
     </div>
 
     <div id="game" hidden>

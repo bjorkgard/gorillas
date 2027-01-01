@@ -2,6 +2,16 @@
 
 Notable changes to the game, newest first. The current version number is in `VERSION`. It is separate from `VERSION` in `src/net.ts`, which only tells whether two online players can play each other.
 
+## 0.3.0 - 2027-01-01
+
+### Added
+
+- An invite link for online games. The player who creates a game can copy it, and opening it joins that game as "Guest".
+
+### Fixed
+
+- A code that no longer works leaves the waiting screen at once.
+
 ## 0.2.1 - 2027-01-01
 
 ### Changed
