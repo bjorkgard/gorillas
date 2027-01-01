@@ -2,7 +2,7 @@
 
 import { readAngle, readName, readNameAgainstBot, readNames, readVelocity } from './input.ts';
 import type { Match, Throw } from './match.ts';
-import { hasRelay, readCode } from './net.ts';
+import { hasRelay, inviteLink, readCode } from './net.ts';
 import { countMatches, MAX_PLAYERS, MIN_PLAYERS, nextMatch, ranking, type Stage, type Tournament } from './tournament.ts';
 
 interface Actions {
@@ -29,6 +29,7 @@ const playerCount = get<HTMLSelectElement>('player-count');
 const playerFields = Array.from({ length: MAX_PLAYERS }, (_, i) => createPlayerField(i + 1));
 const onlineName = get<HTMLInputElement>('online-name');
 const code = get<HTMLInputElement>('code');
+const inviteLinkField = get<HTMLInputElement>('invite-link');
 const leave = get<HTMLDialogElement>('leave');
 const help = get<HTMLDialogElement>('help');
 // From a change of screen until the next frame: a second Enter would still reach a button of the old screen, or press
@@ -139,6 +140,11 @@ export function connect(actions: Actions): void {
     if (room !== null && own !== null) actions.join(own.name, room.code);
   });
   get('cancel').addEventListener('click', actions.cancel);
+  get('copy').addEventListener('click', copyInvite);
+  // Enter held since Create must not copy, or cancel the game.
+  get('waiting').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && event.repeat) event.preventDefault();
+  });
   angle.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' || event.defaultPrevented) return;
     event.preventDefault();
@@ -234,6 +240,13 @@ export function showOnline(): void {
   (hasRelay ? onlineName : get('online-back')).focus();
 }
 
+// An invite link was opened. Returns its code, or shows the problem with it and returns null.
+export function showInvite(text: string): string | null {
+  showOnline();
+  code.value = text;
+  return check(code, readCode)?.code ?? null;
+}
+
 // Also clears what went wrong before.
 export function showConnecting(text = 'Connecting…'): void {
   for (const field of [onlineName, code]) mark(field, '');
@@ -256,9 +269,32 @@ export function showOnlineProblem(message: string, aboutCode: boolean): void {
 export function showWaiting(room: string, note: string): void {
   get('room').textContent = room;
   get('waiting-note').textContent = note;
+  inviteLinkField.value = room && inviteLink(room);
+  get('copied').textContent = '';
+  // No code while a new one is being made, so nothing to send.
+  const parts = [get('invite'), get('or-code'), get('copy')];
+  if (room === '' && parts.some((part) => part.contains(document.activeElement))) get('cancel').focus();
+  for (const part of parts) part.hidden = room === '';
   if (!get('waiting').hidden) return;
   show('waiting');
-  get('cancel').focus();
+  get('copy').focus();
+}
+
+async function copyInvite(): Promise<void> {
+  const text = inviteLinkField.value;
+  // Emptied first, so that screen readers hear a second copy too.
+  get('copied').textContent = '';
+  let copied = true;
+  try {
+    // Throws also where there is no clipboard.
+    await navigator.clipboard.writeText(text);
+  } catch {
+    copied = false;
+  }
+  // The code has changed in the meantime.
+  if (inviteLinkField.value !== text) return;
+  if (!copied) inviteLinkField.select();
+  get('copied').textContent = copied ? 'Link copied' : 'Copy the selected link yourself.';
 }
 
 export function askToLeave(tournament: boolean): void {
