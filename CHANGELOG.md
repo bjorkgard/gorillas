@@ -2,6 +2,13 @@
 
 Notable changes to the game, newest first. The current version number is in `VERSION`. It is separate from `VERSION` in `src/net.ts`, which only tells whether two online players can play each other.
 
+## 0.6.2 - 2027-01-02
+
+### Changed
+
+- Modern has its own menus: dark see-through panels, thin lines and a plain typeface. They are solid for players who ask their computer for less transparency.
+- Modern measures its own speed during a match. Below about 48 frames per second it lowers the quality of the picture a step when a turn begins, and takes a step back that brings nothing.
+
 ## 0.6.1 - 2027-01-02
 
 ### Changed

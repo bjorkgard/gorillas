@@ -1,6 +1,6 @@
 # Two graphic styles: Modern and Old school
 
-**Status:** steps 1 to 4 (switch and cookie, sky, city and street, gorillas, landmarks and water) are in version 0.6.0, and step 5 (effects, wind and victory) in 0.6.1. Step 6 (menus, speed and documents) is not built yet.
+**Status:** steps 1 to 4 (switch and cookie, sky, city and street, gorillas, landmarks and water) are in version 0.6.0, step 5 (effects, wind and victory) in 0.6.1, and step 6 (menus, speed and documents) in 0.6.2.
 
 ## ELI5
 
@@ -94,7 +94,7 @@ Steps 2 to 5 each end with pictures at 07:00, 13:00, 19:00 and 01:00. After step
 |---|---|
 | Cookies are off, or the page is opened from disk, where some browsers keep none | The switch still works at once; the next visit starts in Modern |
 | The cookie has a strange value | Modern |
-| Slow computer | Modern measures its own speed and lowers resolution, then shadows, then small details. Old school is one click away |
+| Slow computer | Modern measures its own speed. Below about 48 frames per second it lowers resolution, lowers it once more, and then leaves out shadows and smooth edges. It measures and changes only in a match, when a turn or round begins. A step that brings less than a tenth is taken back at the next turn, and another is tried only if it gets clearly slower still; one that helped stays until the page closes. Old school is one click away |
 | Modern cannot start, but Old school can | Old school starts, the menu keeps working, and the saved choice is not changed |
 | No WebGL at all | The same plain message as today |
 | The browser refuses cookies with an error | The game starts in Modern and the switch works until the page closes |
