@@ -13,7 +13,7 @@ import {
 export class Look {
   constructor(renderer, o = {}) {
     this.smaller = []; this.larger = [];
-    this.renderer = renderer; this.o = { aoSize: .7, fog: .004, fogColor: '#9fb0c0', fogTop: 12, fogStart: 0, bloom: .12, exposure: 1, saturation: 1.12, vignette: .25, grain: .035, ...o };
+    this.renderer = renderer; this.o = { aoSize: .7, fog: .004, fogColor: '#9fb0c0', fogTop: 12, fogStart: 0, bloom: .12, exposure: 1, saturation: 1.12, vignette: .25, grain: .035, samples: 4, ...o };
     renderer.toneMapping = NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; this.q = new Mesh(new PlaneGeometry(2, 2)); this.q.frustumCulled = false; this.cam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const U = this.u = { tC: { value: null }, tD: { value: null }, tH: { value: null }, uPI: { value: new Matrix4() }, uVI: { value: new Matrix4() }, uFC: { value: new Color() }, uPx: { value: new Vector2() }, uA: { value: new Vector4() }, uB: { value: new Vector3() }, uT: { value: 0 }, tI: { value: null }, tJ: { value: null }, uI: { value: new Vector2() }, uCut: { value: 0 }, uGlow: { value: 0 }, toneMappingExposure: { value: 1 } };
     const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', head = `precision highp float; varying vec2 vUv; uniform sampler2D tC, tD, tH; uniform mat4 uPI, uVI; uniform vec3 uFC; uniform vec2 uPx; uniform vec4 uA; uniform vec3 uB; uniform float uT;
@@ -33,8 +33,8 @@ uniform sampler2D tI; uniform float uGlow; void main(){ vec2 d = vUv - .5; float
     this.mDown = mk(`uniform sampler2D tI; uniform vec2 uI; uniform float uCut; void main(){ vec3 s = vec3(0.); for (int i = 0; i < 4; i++) { vec3 c = texture2D(tI, vUv + (vec2(i & 1, i >> 1) * 2. - 1.) * uI).rgb; s += c * (uCut > 0. ? smoothstep(uCut, uCut + .5, dot(c, vec3(.2126, .7152, .0722))) : 1.) / 4.; } gl_FragColor = vec4(s, 1.); }`);
     this.mUp = mk(`uniform sampler2D tI, tJ; uniform vec2 uI; void main(){ vec3 s = vec3(0.); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) s += texture2D(tI, vUv + vec2(x, y) * uI).rgb * float((2 - abs(x)) * (2 - abs(y))) / 16.; gl_FragColor = vec4(texture2D(tJ, vUv).rgb + s, 1.); }`); this.size();
   }
-  size() { const r = this.renderer, v = r.getDrawingBufferSize(new Vector2()), w = v.x, h = v.y; if (this.w === w && this.h === h) return; this.w = w; this.h = h; for (const t of [this.a, this.b, this.hf]) t && t.dispose(); const o = { type: HalfFloatType, magFilter: LinearFilter, minFilter: LinearFilter };
-    this.a = new WebGLRenderTarget(w, h, { ...o, samples: 4, depthTexture: new DepthTexture(w, h, UnsignedIntType) }); this.b = new WebGLRenderTarget(w, h, o); this.hf = new WebGLRenderTarget(w >> 1, h >> 1, { ...o, type: UnsignedByteType, format: RedFormat, depthBuffer: false, minFilter: NearestFilter, magFilter: NearestFilter }); this.u.uPx.value.set(1 / w, 1 / h);
+  size() { const r = this.renderer, v = r.getDrawingBufferSize(new Vector2()), w = v.x, h = v.y, s = this.o.samples; if (this.w === w && this.h === h && this.s === s) return; this.w = w; this.h = h; this.s = s; for (const t of [this.a, this.b, this.hf]) t && t.dispose(); const o = { type: HalfFloatType, magFilter: LinearFilter, minFilter: LinearFilter };
+    this.a = new WebGLRenderTarget(w, h, { ...o, samples: s, depthTexture: new DepthTexture(w, h, UnsignedIntType) }); this.b = new WebGLRenderTarget(w, h, o); this.hf = new WebGLRenderTarget(w >> 1, h >> 1, { ...o, type: UnsignedByteType, format: RedFormat, depthBuffer: false, minFilter: NearestFilter, magFilter: NearestFilter }); this.u.uPx.value.set(1 / w, 1 / h);
     for (const t of [...this.smaller, ...this.larger]) t.dispose();
     const halved = (_, i) => new WebGLRenderTarget(Math.max(1, w >> i + 1), Math.max(1, h >> i + 1), { ...o, depthBuffer: false });
     this.smaller = Array.from({ length: 5 }, halved);

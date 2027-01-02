@@ -6,6 +6,7 @@ import { City } from './city.ts';
 import { GlowingFireworks } from './fireworks.ts';
 import { FurryGorilla } from './gorilla.ts';
 import { Look } from './kit/look.js';
+import { Pace } from './pace.ts';
 import { MatterColor, Rubble } from './rubble.ts';
 import { Heavens, lightAt } from './sky.ts';
 import { HarbourSkyline } from './skyline.ts';
@@ -15,9 +16,9 @@ import { Street } from './street.ts';
 import { loadPhotos } from './textures.ts';
 import { Breeze } from './wind.ts';
 
-// More pixels than these only where the window itself has more: a sharper picture would cost the 60 frames per second.
-const MAX_PIXELS = 2.3e6;
 const CONTACT_SHADE = 5; // metres that it reaches in a match
+// One for all scenes, so that a slow computer is not found out again after each switch.
+const pace = new Pace();
 
 function create(renderer: WebGLRenderer): Parts {
   const { photos, dispose: disposePhotos } = loadPhotos();
@@ -37,6 +38,11 @@ function create(renderer: WebGLRenderer): Parts {
   } as const;
   renderer.domElement.addEventListener('webglcontextrestored', () => figures.skyline.forget());
   let ambient = 1;
+  const keepPace = () => {
+    renderer.setPixelRatio(pace.ratio);
+    heavens.lamp.castShadow = pace.hasExtras;
+    look.o.samples = pace.hasExtras ? 4 : 0;
+  };
   return {
     ...figures,
     heavens,
@@ -57,9 +63,13 @@ function create(renderer: WebGLRenderer): Parts {
       Object.assign(look.o, { exposure, fog: haze, fogColor: air, bloom: glow });
     },
     resize(width, height) {
-      renderer.setPixelRatio(Math.min(renderer.getPixelRatio(), Math.max(1, Math.sqrt(MAX_PIXELS / (width * height)))));
+      pace.resize(width, height, renderer.getPixelRatio());
+      keepPace();
     },
-    render(scene, camera) {
+    render(scene, camera, turnBegins) {
+      // The close-up of the victory costs less than a match.
+      const isMatch = heavens.inCity && !figures.gorillas.some(({ winning }) => winning);
+      if (pace.frame(performance.now(), isMatch, turnBegins)) keepPace();
       scene.environment = heavens.environment;
       scene.environmentIntensity = ambient;
       // Haze starts behind the plane of play.

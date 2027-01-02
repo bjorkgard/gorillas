@@ -55,8 +55,8 @@ export interface Parts {
   paint(sky: Sky): void;
   // The window has another size, in CSS pixels. The renderer already has it, and the pixel ratio.
   resize(width: number, height: number): void;
-  // Draws the finished frame.
-  render(scene: Scene, camera: Camera): void;
+  // Draws the finished frame. turnBegins: this is the first one of a turn or round, when a change of sharpness is not noticed.
+  render(scene: Scene, camera: Camera, turnBegins: boolean): void;
   // Frees what GameScene does not know of. Comes before the end of the renderer.
   dispose(): void;
 }
