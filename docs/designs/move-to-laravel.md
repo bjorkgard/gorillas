@@ -56,9 +56,9 @@ The problem is that both the page and the relay are tied to Cloudflare. The one 
 
 **Before starting**
 
-- [ ] 1. Start from `main` as it is then, in a separate work folder. The Modern graphics pull request and the unfinished landmark work are not part of this: you merge them when you think they are ready, before or after. Each merge that raises `VERSION` also publishes a release.
-- [ ] 2. You: have a server in Forge with PHP 8.4 or later and Node.js 24, or create one. A new server costs money each month.
-- [ ] 3. You: at one.com, add an A record for `gorillas.natcraft.studio` that points to the server. There is no record today.
+- [x] 1. Start from `main` as it is then, in a separate work folder. The Modern graphics pull request and the unfinished landmark work are not part of this: you merge them when you think they are ready, before or after. Each merge that raises `VERSION` also publishes a release.
+- [x] 2. You: have a server in Forge with PHP 8.4 or later and Node.js 22.12 or later, or create one. A new server costs money each month.
+- [x] 3. You: at one.com, add an A record for `gorillas.natcraft.studio` that points to the server. There is no record today.
 
 **Pull request 1: the game on Laravel** (branch `feat/laravel`)
 
@@ -68,17 +68,17 @@ The problem is that both the page and the relay are tied to Cloudflare. The one 
 - [x] 7. `composer require amphp/websocket-server`. Add `app/Console/Commands/ServeRelay.php` (starts and stops the server on 127.0.0.1) and `app/Relay/Rooms.php` (the rules from `relay/src/worker.ts`).
 - [x] 8. Two protections that Cloudflare gave for free: at most 500 connections at once, and forgetting addresses after a minute so that memory does not grow.
 - [x] 9. Copy `relay/test.mjs` to `tests/relay.test.mjs`, started with `php artisan relay:serve`. Add a test for the 500 limit, with the limit set low. Add a test with two matches at the same time: messages never cross, and closing and reusing one code leaves the other match alone. Move the three tests about the page and its icons out of `relay/test.mjs`, as they expect icons in `dist/`. PHP feature tests take over the page: no cookie, 304, an invite link gives the same page. The icons and `og.png` are checked over HTTP on the new site, as nginx serves them.
-- [ ] 10. `index.html`: new address in `og:image`, and the notice in the online form no longer says that Cloudflare handles names and throws, but the game's own server. Look at what nginx logs on the server (addresses, invite codes, room codes) and for how long, and say so in the README. README: new setup and development steps. `CHANGELOG.md` and `VERSION`: the next number, which also publishes a release.
+- [x] 10. `index.html`: new address in `og:image`, and the notice in the online form no longer says that Cloudflare handles names and throws, but the game's own server. Look at what nginx logs on the server (addresses, invite codes, room codes) and for how long, and say so in the README. README: new setup and development steps. `CHANGELOG.md` and `VERSION`: the next number, which also publishes a release.
 - [x] 11. `.github/workflows/deploy.yml`: set `VITE_RELAY` to `wss://gorillas.natcraft.studio`. Install PHP and Node, build first, then run the game, page and relay tests (the relay tests by name, as `npm test` does not include them). Call the Forge deploy hook with the exact commit that was tested. Wait until `/deployed.txt` on the site shows that commit, which the deploy script writes last, after the relay has restarted. Only then compare the live page and check that the relay answers a guest without a host with 4004. The release job runs after all of this.
 - [x] 12. Play a whole online match in two browsers on this computer, through nginx.
 
 **On Forge** (you, or me with your go-ahead for each step)
 
-- [ ] 13. Create the site `gorillas.natcraft.studio` from the GitHub repository, with zero-downtime deployment, and branch `feat/laravel` for now. Turn **off** "Push to deploy", or Forge deploys before the tests have run.
-- [ ] 14. Environment: `APP_ENV=production`, `APP_DEBUG=false`, an `APP_KEY`, and `VITE_RELAY=wss://gorillas.natcraft.studio`.
-- [ ] 15. Deploy script: see below. For the first deploy, leave out the restart line, as there is no relay process yet. Deploy once.
-- [ ] 16. Background process: `php artisan relay:serve`, run in the site's `current` folder, one process only. Put its number in the restart line and deploy again. Check that the relay now runs from the new release.
-- [ ] 17. Nginx: add the `/room/` block below. Then request the Let's Encrypt certificate.
+- [x] 13. Create the site `gorillas.natcraft.studio` from the GitHub repository, with zero-downtime deployment, and branch `feat/laravel` for now. Turn **off** "Push to deploy", or Forge deploys before the tests have run.
+- [x] 14. Environment: `APP_ENV=production`, `APP_DEBUG=false`, an `APP_KEY`, and `VITE_RELAY=wss://gorillas.natcraft.studio`.
+- [x] 15. Deploy script: see below. For the first deploy, leave out the restart line, as there is no relay process yet. Deploy once.
+- [x] 16. Background process: `php artisan relay:serve`, run in the site's `current` folder, one process only. Put its number in the restart line and deploy again. Check that the relay now runs from the new release.
+- [x] 17. Nginx: add the `/room/` block below. Then request the Let's Encrypt certificate.
 - [ ] 18. Copy the deploy hook address to GitHub as the secret `FORGE_DEPLOY_HOOK`, in the `production` environment that only `main` can use.
 
 **Try it, then go live**

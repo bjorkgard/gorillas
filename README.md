@@ -94,7 +94,7 @@ The game runs at [gorillas.natcraft.studio](https://gorillas.natcraft.studio), o
 
 If you run your own copy, change the address in the `og:image` tag in `index.html` and in `tests/Feature/PageTest.php`, so that shared links show your game's picture, and the addresses in `.github/workflows/deploy.yml`.
 
-The server needs PHP 8.4 or later and Node.js 24 or later. In Forge:
+The server needs PHP 8.4 or later and Node.js 22.12 or later, which is enough to build the game; npm warns that the project asks for 24. In Forge:
 
 1. Create the site from this repository, with zero-downtime deployments. Turn off "Push to deploy": GitHub asks for a deploy when the tests have passed.
 2. Set the environment: `APP_ENV=production`, `APP_DEBUG=false`, an `APP_KEY` (`php artisan key:generate --show` makes one) and `VITE_RELAY=wss://<host>`, with no slash at the end.
@@ -138,7 +138,10 @@ From then on every merge to `main` runs the tests, deploys the tested commit and
 
 The relay takes at most 500 connections at once. It stores no games or messages, logs only warnings and errors, and keeps an address in memory for a minute to count its connections.
 
-**Still to be confirmed on the server:** what nginx logs (IP addresses, and the codes in invite links and room addresses) and for how long it keeps that.
+With Forge's settings, nginx keeps no log of visits over `https://`, so neither IP addresses nor the codes in invite links and room addresses are stored. Two exceptions:
+
+- A request to `http://` is sent on to `https://` and ends up in nginx's general log, with its IP address and full address. That log starts a new file each day, and 52 old files are kept.
+- When something fails, nginx writes the IP address and the request in the site's error log, which is kept in the same way.
 
 ## Development
 
