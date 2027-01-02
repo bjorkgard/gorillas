@@ -227,3 +227,14 @@ test('IPv4 written inside IPv6 is the IPv4 address', { timeout: 60_000 }, async 
   assert.equal(await attempt('::ffff:c633:6407'), 4029);
   assert.equal(await attempt('::ffff:198.51.100.8'), 4004);
 });
+
+test('the old address says where the game moved, also for an invite link', async () => {
+  for (const path of ['/', '/?join=ABC29']) {
+    const res = await fetch(`http://127.0.0.1:${port}${path}`);
+    assert.equal(res.status, 200, path);
+    assert.match(res.headers.get('content-type'), /^text\/html/, path);
+    const html = await res.text();
+    assert.ok(html.includes('<a href="https://gorillas.natcraft.studio/"'), path);
+    assert.ok(!html.includes('<script'), path);
+  }
+});

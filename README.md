@@ -160,4 +160,4 @@ php artisan test
 node --test tests/relay.test.mjs
 ```
 
-`relay/` is the old relay on Cloudflare. It still runs at the old address and will be removed. Do not run `npm --prefix relay run deploy`: it would publish the old address without its icons and link picture.
+`relay/` serves the "has moved" page at the old address and keeps the old relay for matches still open there. It will be removed later. Publish it with `npm --prefix relay run deploy`, by hand only.
