@@ -62,47 +62,87 @@ Or build the game:
 npm run build
 ```
 
-The result is `dist/index.html`, a single file that you can open straight from disk. The `og.png` beside it is only for link previews, and `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` and `manifest.webmanifest` are the app icons and app information.
+The result is `dist/index.html`, a single file that you can open straight from disk. The icons, the app information and `og.png`, the picture for link previews, are in `public/`.
 
 ## Online play
 
-Online play needs a relay: a small server that passes messages between the two players. It runs on Cloudflare, so you need a Cloudflare account. Without a relay address the game says that online play is unavailable. All other modes work without a network.
+Online play needs a relay: a small server that passes messages between the two players. It is a Laravel command, `php artisan relay:serve`. Without a relay address the game says that online play is unavailable. All other modes work without a network.
 
-If you run your own copy, change the addresses in the `og:` tags in `index.html` and in `relay/test.mjs`, so that shared links show your game's picture.
-
-All commands below start in the main folder. Install the relay's dependencies:
+To try it on this computer you also need PHP 8.4 or later and [Composer](https://getcomposer.org). Install the PHP packages:
 
 ```bash
-npm --prefix relay install
+composer install
 ```
 
-Sign in to Cloudflare:
-
-```bash
-(cd relay && npx wrangler login)
-```
-
-Create your settings file, if you do not have one:
+Create your settings file, if you do not have one, and set `VITE_RELAY=ws://127.0.0.1:8090` in it:
 
 ```bash
 cp .env.example .env
 ```
 
-Deploy the relay. This also builds the game and publishes it at the relay's address:
+Start the relay, and `npm run dev` in a second terminal:
 
 ```bash
-npm --prefix relay run deploy
+php artisan relay:serve
 ```
 
-In `.env`, set `VITE_RELAY=wss://<host>`, where `<host>` is the host name that the deploy printed, with no slash at the end. The address is built into the game, so deploy again:
+Open the game in two windows and join with the code. The invite link needs a web server that serves both the game and the relay, as below.
 
-```bash
-npm --prefix relay run deploy
-```
+## Run it on a server
+
+The game runs at [gorillas.natcraft.studio](https://gorillas.natcraft.studio), on a server managed by [Laravel Forge](https://forge.laravel.com). Laravel serves `dist/index.html`, nginx serves the files in `public/`, and nginx passes `/room/` on to the relay. There is no database.
+
+If you run your own copy, change the address in the `og:image` tag in `index.html` and in `tests/Feature/PageTest.php`, so that shared links show your game's picture, and the addresses in `.github/workflows/deploy.yml`.
+
+The server needs PHP 8.4 or later and Node.js 24 or later. In Forge:
+
+1. Create the site from this repository, with zero-downtime deployments. Turn off "Push to deploy": GitHub asks for a deploy when the tests have passed.
+2. Set the environment: `APP_ENV=production`, `APP_DEBUG=false`, an `APP_KEY` (`php artisan key:generate --show` makes one) and `VITE_RELAY=wss://<host>`, with no slash at the end.
+3. Set the deploy script. Put this after Forge's own line that creates the release:
+
+   ```bash
+   set -e
+   if [ "${FORGE_MANUAL_DEPLOY:-}" = 1 ]; then echo "Use Run workflow on GitHub: it tests the commit first."; exit 1; fi
+   cd $FORGE_RELEASE_DIRECTORY
+   git fetch origin "$FORGE_DEPLOY_COMMIT"           # the commit GitHub tested, not the newest
+   git checkout --detach "$FORGE_DEPLOY_COMMIT"
+   $FORGE_COMPOSER install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+   npm ci
+   npm run build
+   $FORGE_PHP artisan config:cache
+   $ACTIVATE_RELEASE()
+   sudo supervisorctl restart daemon-<id>:*
+   echo "$FORGE_DEPLOY_COMMIT" > public/deployed.txt   # last: says that everything above worked
+   ```
+
+   Leave out the `supervisorctl` line for the first deploy, as there is no relay process yet. For the first deploy, open the deploy hook's address with `&forge_deploy_commit=<commit>` after it. The script refuses "Deploy now" in Forge, so the old version stays up.
+4. Add a background process: `php artisan relay:serve`, in the site's `current` folder, one process only. Put its number in the `supervisorctl` line and deploy again.
+5. Add this to the site's nginx configuration, inside the `server` block, and then request the certificate:
+
+   ```nginx
+   location /room/ {
+       proxy_pass http://127.0.0.1:8090;
+       proxy_http_version 1.1;
+       proxy_set_header Upgrade $http_upgrade;
+       proxy_set_header Connection "upgrade";
+       proxy_set_header Host $host;
+       proxy_set_header X-Real-IP $remote_addr;
+       proxy_read_timeout 120s;
+   }
+   ```
+
+   The relay believes `X-Real-IP` when it counts connections per address: at most 30 a minute. That is safe because nginx overwrites the header and the relay listens only on 127.0.0.1.
+6. Copy the deploy hook's address to GitHub, as the secret `FORGE_DEPLOY_HOOK` in the `production` environment.
+
+From then on every merge to `main` runs the tests, deploys the tested commit and checks the live site. To deploy by hand, use "Run workflow" on GitHub. A deploy restarts the relay, which ends online matches in progress.
+
+The relay takes at most 500 connections at once. It stores no games or messages, logs only warnings and errors, and keeps an address in memory for a minute to count its connections.
+
+**Still to be confirmed on the server:** what nginx logs (IP addresses, and the codes in invite links and room addresses) and for how long it keeps that.
 
 ## Development
 
-The source is in `src/` (drawing in `src/render/`, with the Modern look in `src/render/modern/`) and the relay in `relay/`; see the [design document](docs/designs/gorillas.md) and the one for [the two looks](docs/designs/modern-graphics.md).
+The source of the game is in `src/` (drawing in `src/render/`, with the Modern look in `src/render/modern/`). The server is in `app/`: `app/Console/Commands/ServeRelay.php` starts the relay, `app/Relay/Rooms.php` has its rules, and `routes/web.php` serves the page. See the [design document](docs/designs/gorillas.md) and the ones for [the two looks](docs/designs/modern-graphics.md) and [the move to Laravel](docs/designs/move-to-laravel.md).
 
 Run the game's tests:
 
@@ -110,8 +150,11 @@ Run the game's tests:
 npm test
 ```
 
-Check the relay. This needs the relay's dependencies (see Online play) and a built game (`npm run build`):
+Run the tests of the page and the relay. They need the PHP packages, and the page tests a built game (`npm run build`). The relay tests take about a minute:
 
 ```bash
-npm --prefix relay run check
+php artisan test
+node --test tests/relay.test.mjs
 ```
+
+`relay/` is the old relay on Cloudflare. It still runs at the old address and will be removed. Do not run `npm --prefix relay run deploy`: it would publish the old address without its icons and link picture.

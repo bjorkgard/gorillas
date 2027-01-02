@@ -6,6 +6,8 @@ Repo: local folder `gorillas`
 Status: APPROVED
 Mode: Builder
 
+Note: hosting and the relay have moved from Cloudflare to Laravel, see [move-to-laravel.md](move-to-laravel.md). What this document says about Cloudflare is history.
+
 ## Problem Statement
 
 A browser remake of the 1991 QBasic game Gorillas. Two gorillas stand on New York rooftops and take turns throwing an exploding stone by setting an angle and a velocity with two sliders. New compared with the original: a 3D city, play against a bot, play online with a join code, local tournaments, and a home page whose skyline follows the time of day. The deliverable is one `index.html`, written in TypeScript with three.js.

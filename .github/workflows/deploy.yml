@@ -14,12 +14,13 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     environment:
-      name: production # holds the Cloudflare secrets, main only
-      url: https://gorillas-relay.bjorkgard.workers.dev
+      name: production # holds the address of the Forge deploy hook, main only
+      url: https://gorillas.natcraft.studio
     env:
-      VITE_RELAY: wss://gorillas-relay.bjorkgard.workers.dev # public: every built page contains it
+      SITE: https://gorillas.natcraft.studio
+      VITE_RELAY: wss://gorillas.natcraft.studio # public: every built page contains it
     outputs:
       commit: ${{ steps.source.outputs.commit }}
     steps:
@@ -30,25 +31,62 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+      - run: composer install --no-interaction --prefer-dist
       - run: npm ci
-      - run: npm ci --prefix relay
-      - run: npm test
       - run: npm run build
-      - run: npm run check --prefix relay
-      - name: Deploy
-        working-directory: relay
-        run: npx wrangler deploy
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      - name: Check the live page
+      - run: npm test
+      - run: php artisan test
+      - run: node --test tests/relay.test.mjs
+      - name: Tell Forge to deploy this commit
+        # The address is a secret: curl reads it from its input and stays silent, as its errors can contain it.
         run: |
-          for i in $(seq 12); do
-            curl -fsS -m 20 "https://gorillas-relay.bjorkgard.workers.dev/?run=$GITHUB_RUN_ID-$i" -o live.html && cmp live.html dist/index.html && exit 0
+          if [ -z "$FORGE_DEPLOY_HOOK" ]; then
+            echo "::error::Not deployed: the secret FORGE_DEPLOY_HOOK is missing."
+            exit 1
+          fi
+          printf 'url = "%s&forge_deploy_commit=%s"\n' "$FORGE_DEPLOY_HOOK" "$COMMIT" |
+            curl --config - --silent --fail --max-time 60 --request POST --output /dev/null || {
+              echo "::error::Not deployed: Forge did not accept the request (curl error $?)."
+              exit 1
+            }
+        env:
+          FORGE_DEPLOY_HOOK: ${{ secrets.FORGE_DEPLOY_HOOK }}
+          COMMIT: ${{ steps.source.outputs.commit }}
+      - name: Wait until Forge has deployed it
+        run: |
+          for i in $(seq 120); do
+            live=$(curl -fs -m 20 "$SITE/deployed.txt?run=$GITHUB_RUN_ID-$i" || true)
+            if [ "$live" = "$COMMIT" ]; then exit 0; fi
             sleep 5
           done
-          echo "::error::Deployed, but the live page is not the one just built."
+          echo "::error::Forge has not finished deploying $COMMIT. Its deployment log says why."
           exit 1
+        env:
+          COMMIT: ${{ steps.source.outputs.commit }}
+      - name: Check the live page
+        run: |
+          same() { curl -fsS -m 20 "$SITE/$1?run=$GITHUB_RUN_ID-$i" -o live && cmp live "$2"; }
+          for i in $(seq 12); do
+            if same "" dist/index.html && same og.png public/og.png && same apple-touch-icon.png public/apple-touch-icon.png &&
+              same icon-192.png public/icon-192.png && same icon-512.png public/icon-512.png &&
+              same manifest.webmanifest public/manifest.webmanifest; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::Deployed, but the live page or a picture is not the one just built."
+          exit 1
+      - name: Check that the relay turns away a guest without a host
+        timeout-minutes: 1
+        run: |
+          node -e '
+            new WebSocket(`${process.env.VITE_RELAY}/room/ABSNT?role=guest`).onclose = ({ code }) => {
+              if (code === 4004) return;
+              console.log(`::error::Deployed, but the relay does not work: it closed with ${code}, not 4004.`);
+              process.exitCode = 1;
+            };
+          '
 
   release:
     needs: deploy

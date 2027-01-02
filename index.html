@@ -10,12 +10,12 @@
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Gorillas" />
     <meta property="og:description" content="Two gorillas stand on New York rooftops and take turns throwing exploding stones. Play the bot, a friend or a whole tournament in your browser." />
-    <meta property="og:image" content="https://gorillas-relay.bjorkgard.workers.dev/og.png" />
+    <meta property="og:image" content="https://gorillas.natcraft.studio/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="A pixel gorilla dances on a rooftop at sunset under fireworks, beside the title Gorillas" />
     <meta name="twitter:card" content="summary_large_image" />
-    <!-- Inside the page, so that it works from disk and browsers do not ask the relay for a missing icon, which counts as a request. -->
+    <!-- Inside the page, so that it works from disk. -->
     <link rel="icon" type="image/svg+xml" href="/src/icon.svg?inline" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -331,7 +331,7 @@
           </div>
           <button class="main">Join</button>
         </form>
-        <p class="small">Names and throws pass through our relay at Cloudflare. Players do not see each other's IP address.</p>
+        <p class="small">Names and throws pass through the game's own server. Players do not see each other's IP address.</p>
       </div>
       <p id="online-status" role="status"></p>
       <p id="online-error" class="error" role="alert"></p>
