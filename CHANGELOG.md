@@ -2,6 +2,12 @@
 
 Notable changes to the game, newest first. The current version number is in `VERSION`. It is separate from `VERSION` in `src/net.ts`, which only tells whether two online players can play each other.
 
+## 0.6.4 - 2027-01-02
+
+### Changed
+
+- The old address now shows a page that says the game has moved, with a link to [gorillas.natcraft.studio](https://gorillas.natcraft.studio). An invite link to the old address no longer joins a game: ask your friend for a new one from the new address.
+
 ## 0.6.3 - 2027-01-02
 
 ### Changed

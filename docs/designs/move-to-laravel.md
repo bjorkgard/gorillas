@@ -79,17 +79,17 @@ The problem is that both the page and the relay are tied to Cloudflare. The one 
 - [x] 15. Deploy script: see below. For the first deploy, leave out the restart line, as there is no relay process yet. Deploy once.
 - [x] 16. Background process: `php artisan relay:serve`, run in the site's `current` folder, one process only. Put its number in the restart line and deploy again. Check that the relay now runs from the new release.
 - [x] 17. Nginx: add the `/room/` block below. Then request the Let's Encrypt certificate.
-- [ ] 18. Copy the deploy hook address to GitHub as the secret `FORGE_DEPLOY_HOOK`, in the `production` environment that only `main` can use.
+- [x] 18. Copy the deploy hook address to GitHub as the secret `FORGE_DEPLOY_HOOK`, in the `production` environment that only `main` can use.
 
 **Try it, then go live**
 
 - [ ] 19. On the real address: play the bot, play an online match on two different networks, copy an invite link and check that it opens the new address and joins the game, check the picture of a shared link, and restart the relay during a match. Also make the relay restart fail once, and check that the workflow reports it and publishes no release.
-- [ ] 20. Switch the Forge site to `main`, then merge pull request 1. From now on merges deploy to Forge. The old address still has the old game.
+- [x] 20. Switch the Forge site to `main`, then merge pull request 1. From now on merges deploy to Forge. The old address still has the old game.
 
 **Pull request 2: the page that says the game has moved**
 
-- [ ] 21. Add `relay/moved/index.html`: the Gorillas title, "Gorillas has moved", the new address as a large link, and one line for people with an old invite link: "Invited to a game? Ask your friend to open gorillas.natcraft.studio, create a new game there and send you that link". A new link from an old tab would lead back here. Plain HTML in the game's colors, readable without JavaScript. It has the game's title and picture for shared links, and a canonical link to the new address.
-- [ ] 22. `relay/wrangler.jsonc`: serve `./moved` instead of `../dist`. Keep the relay itself, so that matches already in progress can finish. Update its tests: the page names the new address, also with `?join=`.
+- [x] 21. Add `relay/moved/index.html`: the Gorillas title, "Gorillas has moved", the new address as a large link, and one line for people with an old invite link: "Invited to a game? Ask your friend to open gorillas.natcraft.studio, create a new game there and send you that link". A new link from an old tab would lead back here. Plain HTML in the game's colors, readable without JavaScript. It has the game's title and picture for shared links, and a canonical link to the new address.
+- [x] 22. `relay/wrangler.jsonc`: serve `./moved` instead of `../dist`. Keep the relay itself, so that matches already in progress can finish. Update its tests: the page names the new address, also with `?join=`.
 - [ ] 23. Merge, then with your go-ahead deploy it once from `relay/`. Check the old address in a browser, with and without `?join=ABC29`, and follow the page's advice with a host who still has the old game open.
 
 **Pull request 3: clean up, at least a day later**
