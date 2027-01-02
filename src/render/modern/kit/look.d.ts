@@ -16,6 +16,8 @@ export interface LookOptions {
   saturation: number;
   vignette: number;
   grain: number;
+  // For smooth edges, in each pixel. 0 is none.
+  samples: number;
 }
 
 // Draws a scene with the camera pass. Turns the renderer's own tone mapping off and its shadows on.

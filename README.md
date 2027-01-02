@@ -2,7 +2,7 @@
 
 A browser remake of the 1991 QBasic game Gorillas: two gorillas stand on New York rooftops and take turns throwing exploding stones.
 
-![The home page at night: the Gorillas title and five menu buttons over a lit New York skyline](docs/images/home.png)
+![The home page at night: the Gorillas title and six menu buttons over a lit New York skyline](docs/images/home.png)
 
 ## How to play
 
@@ -23,13 +23,13 @@ The numbers above the sliders show what you have set. With the keyboard, the arr
 
 The sky follows your computer's clock, through night, dawn, day and dusk.
 
-![A daytime match: a stone flies past the shocked sun, above two gorillas and buildings with holes in them](docs/images/throw.png)
+![A daytime match: a stone flies past the sun, above two gorillas and buildings with holes in them](docs/images/throw.png)
 
 ## Graphics
 
 The game has two looks. New players see Modern, with a realistic sky, city, water, gorillas and explosions. The Graphics button on the start page switches to Old school, the original look, and back. The choice is saved in a cookie named `graphics`, the only thing the game stores on your computer. Both looks play the same, and two online players can each use their own.
 
-The pictures on this page show Old school.
+The pictures on this page show Modern.
 
 ## Ways to play
 

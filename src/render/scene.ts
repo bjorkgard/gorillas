@@ -63,6 +63,8 @@ export class GameScene {
   #arc: Arc = { left: 0, right: 0, low: 0, high: 0, radius: 0 };
   // Runs until the next frame each time; receives the seconds since the last one.
   #playing: Generator<void, void, number> | null = null;
+  // Only in the first frame of a turn or round.
+  #turnBegins = false;
   #sinceImpact = Infinity;
   #power = 0;
   #view: View = { width: 0, bottom: 0, top: 0, middle: 0, distance: 0 };
@@ -119,6 +121,7 @@ export class GameScene {
   // Shows a round as it is now and stops whatever was playing.
   show(round: Round): void {
     this.#clear();
+    this.#turnBegins = true;
     this.#city = this.#parts.createCity(round);
     this.#play.add(this.#city.mesh);
     this.#play.visible = this.#parts.weather.inCity = true;
@@ -142,6 +145,7 @@ export class GameScene {
   celebrate(winner: Player): void {
     if (this.#winner !== null) return;
     this.#winner = winner;
+    this.#turnBegins = false;
     this.#sinceVictory = 0;
     this.#parts.gorillas[winner].winning = true;
     this.#parts.fireworks.start(this.#victoryView(winner));
@@ -166,6 +170,7 @@ export class GameScene {
   // Plays a throw. Calls onImpact when the stone lands and onEnd when all is quiet again.
   play(thrown: Throw, onImpact: () => void, onEnd: () => void): void {
     this.#playing = this.#throw(thrown, onImpact, onEnd);
+    this.#turnBegins = false;
     this.#playing.next();
   }
 
@@ -209,6 +214,7 @@ export class GameScene {
       standing.forEach(([{ position }, { y }], i) => (position.y = Math.max(y, from[i] - drop)));
       falling = standing.some(([{ position }, { y }]) => position.y > y);
     }
+    this.#turnBegins = true; // unless onEnd starts something else
     onEnd();
   }
 
@@ -393,7 +399,8 @@ export class GameScene {
     this.#parts.blast.update(seconds, this.#sinceImpact);
 
     this.#placeCamera();
-    this.#parts.render(this.#scene, this.#camera);
+    this.#parts.render(this.#scene, this.#camera, this.#turnBegins);
+    this.#turnBegins = false;
   }
 }
 
