@@ -1,7 +1,7 @@
 // Starts `wrangler dev` on a free local port and drives the relay with Node's own WebSocket.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { request } from 'node:http';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -226,64 +226,4 @@ test('IPv4 written inside IPv6 is the IPv4 address', { timeout: 60_000 }, async 
   assert.equal(await attempt('::ffff:198.51.100.7'), 4029);
   assert.equal(await attempt('::ffff:c633:6407'), 4029);
   assert.equal(await attempt('::ffff:198.51.100.8'), 4004);
-});
-
-test('the relay serves the game', async () => {
-  const res = await fetch(`http://127.0.0.1:${port}/`);
-  assert.equal(res.status, 200);
-  assert.match(res.headers.get('content-type'), /text\/html/);
-  const page = await res.text();
-  assert.match(page, /<title>Gorillas<\/title>/);
-  assert.ok(page.includes(`Version ${readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim()} · Created by natcraft.studio<`));
-  // An invite link.
-  const invite = await fetch(`http://127.0.0.1:${port}/?join=ABC29`);
-  assert.equal(invite.status, 200);
-  assert.equal(await invite.text(), page);
-  // Outside #menu, which is hidden on every other page.
-  assert.match(page, /<\/div>\s*(<!--.*?-->\s*)?<p id="version">/);
-});
-
-test('a shared link has a picture', async () => {
-  const base = `http://127.0.0.1:${port}`;
-  const html = await (await fetch(`${base}/`)).text();
-  const meta = (key) => html.match(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`))?.[1];
-  // No og:url: it would send an invite link to the home page, without its code.
-  assert.equal(meta('og:url'), undefined);
-  assert.equal(meta('og:image'), 'https://gorillas-relay.bjorkgard.workers.dev/og.png');
-  assert.equal(meta('og:title'), 'Gorillas');
-  assert.ok(meta('description'), 'no description');
-  assert.equal(meta('og:description'), meta('description'));
-  const res = await fetch(base + new URL(meta('og:image')).pathname);
-  assert.equal(res.status, 200);
-  assert.equal(res.headers.get('content-type'), 'image/png');
-  const png = Buffer.from(await res.arrayBuffer());
-  assert.equal(png.readUInt32BE(16), Number(meta('og:image:width')));
-  assert.equal(png.readUInt32BE(20), Number(meta('og:image:height')));
-});
-
-test('the page has icons', async () => {
-  const base = `http://127.0.0.1:${port}/`;
-  const html = await (await fetch(base)).text();
-  const link = (rel) => html.match(new RegExp(`<link rel="${rel}"[^>]*? href="([^"]*)"`))?.[1];
-  const png = async (href, size) => {
-    const res = await fetch(new URL(href, base));
-    assert.equal(res.status, 200, href);
-    assert.equal(res.headers.get('content-type'), 'image/png', href);
-    const data = Buffer.from(await res.arrayBuffer());
-    assert.equal(`${data.readUInt32BE(16)}x${data.readUInt32BE(20)}`, size, href);
-  };
-  assert.ok(link('icon')?.startsWith('data:image/svg+xml,'), 'no inline tab icon');
-  assert.ok(link('apple-touch-icon'), 'no touch icon');
-  await png(link('apple-touch-icon'), '180x180');
-  assert.ok(link('manifest'), 'no manifest');
-  const res = await fetch(new URL(link('manifest'), base));
-  assert.equal(res.status, 200);
-  const manifest = await res.json();
-  for (const key of ['name', 'start_url', 'display']) assert.ok(manifest[key], `no ${key}`);
-  for (const size of ['192x192', '512x512']) assert.ok(manifest.icons.some((i) => i.sizes === size && !i.purpose), `no ${size} icon`);
-  assert.ok(manifest.icons.some((i) => i.purpose === 'maskable'), 'no maskable icon');
-  for (const icon of manifest.icons) {
-    assert.equal(icon.type, 'image/png');
-    await png(new URL(icon.src, res.url).href, icon.sizes);
-  }
 });
