@@ -2,6 +2,13 @@
 
 Notable changes to the game, newest first. The current version number is in `VERSION`. It is separate from `VERSION` in `src/net.ts`, which only tells whether two online players can play each other.
 
+## 0.6.3 - 2027-01-02
+
+### Changed
+
+- The game has a new address: [gorillas.natcraft.studio](https://gorillas.natcraft.studio). It runs on its own server with Laravel, which also passes the messages between two online players. The new address does not use Cloudflare. The old address still works for now.
+- An update of the game ends online matches in progress. Before, they could go on.
+
 ## 0.6.2 - 2027-01-02
 
 ### Changed
